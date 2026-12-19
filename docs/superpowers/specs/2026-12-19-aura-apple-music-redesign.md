@@ -223,7 +223,7 @@ the styles M3 doesn't name well:
 | Row title | 15 / 20 sp | 600 | −0.1 sp | Song / playlist rows |
 | Body | 14 / 20 sp | 400 | 0 | Descriptions, dialogs |
 | Caption | 12 / 16 sp | 500 | 0 | Metadata |
-| Eyebrow | 11 / 13 sp | 700 | +1.2 sp, caps | "GOOD EVENING", "PLAYING FROM" |
+| Eyebrow | 11 / 13 sp | 700 | +1.2 sp, caps | "GOOD EVENING", "FROM ALBUM" |
 | Tab label | 10 / 12 sp | 600 | 0 | Bottom nav |
 | Duration | 12 / 16 sp | 500 | 0, `tnum` | Times, durations |
 
@@ -306,15 +306,17 @@ states). No custom icon font.
   greeting is kept — it is the one personal touch Apple Music doesn't have.
 - **Hero card** (new visual element, no new data): first item of
   "Recommended playlists" (`featured`), rendered full-width, 16:10, radius 20,
-  artwork fill + bottom scrim, eyebrow "ELARA SESSIONS", title 24/800 white,
-  subtitle 12 white, glass play glyph bottom-right. Tapping uses the **same
-  open action as that playlist's tile** — no new navigation or playback path.
-  If `featured` is empty, no hero; the first shelf moves up.
+  artwork fill + bottom scrim, eyebrow "FEATURED PLAYLIST", title 24/800 white,
+  subtitle 12 white (`tile.subtitle`), glass play glyph bottom-right. Tapping
+  uses the **same open action as that playlist's tile** — no new navigation or
+  playback path. If `featured` is empty, no hero. When the hero is shown, the
+  shelf starts at the second item (no duplicate) and hides entirely if the row
+  had only one item.
 - All existing rows stay, in current order, restyled:
   - Shelves (`Recommended playlists`, `Top charts`, `New releases`,
-    `Throwback`): `AuraSectionHeader` (22/700 + "See All" in `AuraAccentText`),
-    tiles 140 dp, artwork 1:1 radius 12, soft shadow, title 13/600 two lines,
-    subtitle 11 secondary.
+    `Throwback`): `AuraSectionHeader` (22/700 + equalizer; no "See All" — there
+    is no all-items destination), tiles 140 dp, artwork 1:1 radius 12, soft
+    shadow, title 13/600 two lines, subtitle 11 secondary.
   - Track shelves (`Quick picks / Recently played`, `Most played`,
     `Trending Songs`, `New songs`, YouTube rows): keep horizontal cards, 148 dp
     wide, artwork 1:1 radius 12, title 13/600, artist 11 secondary, playing
@@ -347,8 +349,11 @@ states). No custom icon font.
   radius 20; keeps its route.
 - Playlists: 64 dp rows, 52 dp artwork radius 10, title 15/600, meta 12,
   chevron/secondary action.
-- Player Settings, Listening Stats, Import Spotify, source settings: rows in the
-  same style; keep every existing entry point and dialog.
+- Keep the existing entries exactly: the source-settings icon in the header, the
+  Wrapped banner, the Playlists header with Import/New, the Liked Songs and
+  Downloads cards, and the playlist rows. Do not invent new entry points:
+  Player Settings stays on the player's ⋯ menu, and Listening Stats has a route
+  but no visible entry today.
 
 ### 8.5 Full-screen player — `FullScreenPlayer`
 
@@ -356,33 +361,46 @@ states). No custom icon font.
   bottom scrim; fallback is the Aura ambient gradient (rose → violet → deep
   plum). Status/nav bar icons switch to **light** while the player is visible
   (`DisposableEffect`), restored on exit.
-- Top: chevron-down 24 dp, centred "PLAYING FROM" eyebrow + source title, ellipsis
-  menu. All white.
+- Top bar: chevron-down 24 dp, centred "FROM ALBUM" eyebrow + `track.album`
+  (the line the player already shows; hidden if blank), and an ellipsis menu.
+  All white.
+- **The ellipsis menu preserves today's player actions:** Sleep timer (the
+  existing 5/15/30/45/60-minute options), Player settings (today's only route to
+  `PlayerSettingsScreen`), and the existing "More options" items. They move off
+  the top bar into the menu; none are dropped.
 - Artwork: 78% screen width, square, radius 20, `AuraShadow`, 0 18 34.
 - Title 24/800 white, artist 16 white 80%, heart 22 dp (accent when liked).
 - Progress: 3 dp track white 30%, filled white, draggable thumb 12 dp; times 12
   tabular white 80%.
 - Transport: glass panel radius 24 (white 16%, white 28% border, blur skipped),
   shuffle / prev / **play 56 dp white circle with dark icon** / next / repeat.
-  Active shuffle/repeat use `AuraAccent` when on light, white when over artwork —
-  pick one per context and keep it consistent.
-- Volume: 2.5 dp track white 28%, filled white, speaker glyphs.
-- Bottom row: lyrics, airplay/output, queue — 20 dp white.
+  Shuffle and repeat already exist (today in the queue drawer) — this is a
+  visual relocation, not a new feature. Active state is white over the artwork.
+- Bottom row: lyrics toggle and queue — 20 dp white. The queue button opens
+  `QueueDrawer`.
+- **No volume slider and no output/casting button.** Neither control exists in
+  the app today; adding one would be a playback feature (and volume would touch
+  `VolumeMix`). The mockup's volume row and airplay glyph are dropped.
+- **The 3-chip Up next preview strip is removed** to keep the player calm. Those
+  tracks are unchanged and one tap away in the queue drawer.
 - Lyrics pane: glass panel, active line 18/700 white, inactive 15 white 60%;
   keep the existing lyric timing.
 - Visualizer (`LiveSpectrumBars`): white bars at 60% opacity above the transport
   panel; no new animation loop.
-- Queue button opens `QueueDrawer`.
 
 ### 8.6 Queue drawer — `QueueDrawer`
 
 - Modal bottom sheet: `AuraSurface` at 96% + glass top radius 24, drag handle
   `AuraOutline`.
-- Header "Up next" 22/700 + clear/close actions.
+- Header "Up next" 22/700 + close.
+- **Keep every existing section and action:** the shuffle / repeat / "Clear
+  upcoming" row; the "Now Playing" card; "Next Up" with long-press
+  drag-to-reorder, move-to-top and the per-row delete icon; and "Similar Songs"
+  with play-next / add-to-queue. Restyle only — no feature is cut, and no swipe
+  gesture is added (today removal is the delete icon).
 - Rows: 52 dp, 40 dp artwork radius 8, title 14/600, artist 12, current track
-  accent bar + `AuraAccent` title. Swipe-to-remove and drag-to-reorder keep
-  working.
-- Empty state: centred icon + "Nothing queued" 15/600 + caption.
+  accent bar + `AuraAccent` title.
+- Empty state: centred icon + "Nothing up next" 15/600 + caption.
 
 ### 8.7 Playlist / Browse detail — `PlaylistDetailScreen`, `BrowsePlaylistScreen`
 
@@ -543,6 +561,16 @@ so they are easy to overturn now rather than mid-build.
    white, so small accent text uses `#C81E38`.
 7. **Material icons stay.** Outlined/filled pairing, no icon font.
 8. **Version 1.18.0 (build 25)** for the handover.
+9. **No volume slider or output button** in the player — neither exists, and
+   volume would cross into playback (`VolumeMix`). The bottom row is lyrics +
+   queue.
+10. **No "See All"** on shelves — there is no all-items destination today, and a
+    dead label is worse than none.
+11. **Player extras move into the ⋯ menu** (sleep timer, player settings,
+    existing more-options items) and the 3-chip Up-next strip is cut; the queue
+    drawer keeps every section and action it has today.
+12. **The hero playlist is de-duplicated** from the Recommended shelf; if that
+    row has only one item, the hero shows and the shelf hides.
 
 ## 13. Risks
 
