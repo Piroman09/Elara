@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elara — Apple Music directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(180deg, #f2f3f7 0%, #e9ebf2 100%);
+    color: #1d1d1f;
+    padding: 28px 22px 44px;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1380px; margin: 0 auto; }
+  .page-head { margin-bottom: 22px; }
+  .page-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+  .page-head p { color: #6e6e73; font-size: 14px; margin-top: 6px; line-height: 1.5; }
+  .page-head .hint { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: #fa2d48; background: #ffe9ed; padding: 4px 10px; border-radius: 999px; }
+
+  /* cards grid */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) { .cards { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; } }
+
+  .card {
+    position: relative;
+    background: #ffffff;
+    border: 2px solid #e3e5ec;
+    border-radius: 22px;
+    padding: 16px 16px 18px;
+    cursor: pointer;
+    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    box-shadow: 0 2px 10px rgba(20, 20, 40, .05);
+  }
+  .card:hover { border-color: #ffb3bf; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(30, 20, 60, .10); }
+  .card.selected { border-color: #fa2d48; box-shadow: 0 0 0 4px rgba(250, 45, 72, .14), 0 14px 30px rgba(250, 45, 72, .12); }
+  .card.selected::after {
+    content: "Selected";
+    position: absolute; top: -11px; right: 16px;
+    background: #fa2d48; color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; letter-spacing: .01em;
+  }
+  .card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .letter {
+    width: 30px; height: 30px; border-radius: 9px; background: #f1f2f6;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #4b4b55; flex-shrink: 0;
+  }
+  .card.selected .letter { background: #fa2d48; color: #fff; }
+  .card-top h2 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .card-top .kind { font-size: 11px; color: #8a8a93; font-weight: 500; margin-top: 1px; }
+  .rec {
+    margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    color: #6d28d9; background: #f1eaff; padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+  }
+
+  /* phones */
+  .phones { display: flex; gap: 12px; justify-content: center; margin-bottom: 14px; }
+  .phone {
+    position: relative;
+    flex: 1 1 0; min-width: 0; max-width: 196px;
+    aspect-ratio: 9 / 19.3;
+    border-radius: 26px;
+    background: #0b0b0d;
+    padding: 4px;
+    box-shadow: 0 12px 26px rgba(25, 25, 50, .22), inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .screen {
+    position: absolute; inset: 4px; border-radius: 22px; overflow: hidden;
+    display: flex; flex-direction: column;
+    font-size: 7px;
+  }
+  .phone .caption {
+    position: absolute; left: 0; right: 0; bottom: -16px;
+    text-align: center; font-size: 9.5px; font-weight: 600; color: #8a8a93;
+  }
+  .phones { padding-bottom: 14px; }
+
+  /* palette vars */
+  .opt-a { --accent: #fa2d48; }
+  .opt-b { --accent: #fa2d48; }
+  .opt-c { --accent: #fa2d48; }
+
+  /* shared phone pieces */
+  .statusbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 13px 3px; font-weight: 700; font-size: 7.5px; letter-spacing: -0.01em; flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 3px; align-items: center; }
+  .sig { display: flex; gap: 1.5px; align-items: flex-end; }
+  .sig i { display: block; width: 2px; background: currentColor; border-radius: 1px; }
+  .sig i:nth-child(1) { height: 3px; } .sig i:nth-child(2) { height: 4.5px; }
+  .sig i:nth-child(3) { height: 6px; } .sig i:nth-child(4) { height: 7.5px; }
+  .bat { width: 14px; height: 7px; border: 1px solid currentColor; border-radius: 2px; position: relative; opacity: .9; }
+  .bat::before { content: ""; position: absolute; inset: 1px; right: 3px; background: currentColor; border-radius: 1px; }
+  .bat::after { content: ""; position: absolute; right: -2.5px; top: 2px; width: 1.5px; height: 3px; background: currentColor; border-radius: 0 1px 1px 0; }
+
+  .art {
+    position: relative; overflow: hidden; flex-shrink: 0;
+    background: #ccc;
+  }
+  .art::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(90% 70% at 18% 12%, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 55%),
+                radial-gradient(80% 80% at 88% 96%, rgba(0,0,0,.28) 0%, rgba(0,0,0,0) 60%);
+  }
+  .g1 { background: linear-gradient(140deg, #ffb26b 0%, #ff5f7e 46%, #b5176a 100%); }
+  .g2 { background: linear-gradient(140deg, #8360ff 0%, #4f46e5 48%, #0ea5e9 100%); }
+  .g3 { background: linear-gradient(140deg, #34d399 0%, #0ea5e9 55%, #1d4ed8 100%); }
+  .g4 { background: linear-gradient(140deg, #fbbf24 0%, #f97316 48%, #dc2626 100%); }
+  .g5 { background: linear-gradient(140deg, #f472b6 0%, #a855f7 55%, #4c1d95 100%); }
+  .g6 { background: linear-gradient(140deg, #3f3f5e 0%, #1e1b2e 60%, #0f0e17 100%); }
+
+  .tabbar {
+    display: flex; align-items: center; justify-content: space-around;
+    height: 31px; flex-shrink: 0; font-weight: 600;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 5.6px; letter-spacing: 0; }
+  .tab svg { width: 11px; height: 11px; }
+  .tab.active { color: var(--accent); }
+
+  /* ─────────── OPTION A — DAYLIGHT ─────────── */
+  .opt-a .home { background: #ffffff; color: #111114; }
+  .opt-a .home .home-title { display: flex; align-items: center; justify-content: space-between; padding: 4px 13px 7px; }
+  .opt-a .home .home-title h3 { font-size: 21px; font-weight: 800; letter-spacing: -0.035em; }
+  .opt-a .avatar { width: 17px; height: 17px; border-radius: 50%; background: linear-gradient(140deg, #ffb26b, #fa2d48); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 6.5px; font-weight: 800; }
+  .opt-a .home-body { padding: 0 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: hidden; }
+  .opt-a .hero { border-radius: 11px; height: 66px; position: relative; box-shadow: 0 5px 12px rgba(180, 40, 70, .22); }
+  .opt-a .hero .hero-text { position: absolute; left: 8px; bottom: 7px; z-index: 2; color: #fff; line-height: 1.15; }
+  .opt-a .hero .hero-kicker { font-size: 5px; font-weight: 800; letter-spacing: .12em; opacity: .92; }
+  .opt-a .hero .hero-title { font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .opt-a .hero .hero-sub { font-size: 5.6px; opacity: .9; font-weight: 500; }
+  .opt-a .sec-label { font-size: 8px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: baseline; }
+  .opt-a .sec-label span { font-size: 5.8px; color: var(--accent); font-weight: 600; }
+  .opt-a .shelf { display: flex; gap: 7px; }
+  .opt-a .tile { flex: 1; min-width: 0; }
+  .opt-a .tile .art { width: 100%; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .opt-a .tile .t1 { font-size: 5.9px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .opt-a .tile .t2 { font-size: 5.2px; color: #8a8a93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-a .row { display: flex; align-items: center; gap: 6px; }
+  .opt-a .row .art { width: 22px; height: 22px; border-radius: 5px; }
+  .opt-a .row .rt { flex: 1; min-width: 0; line-height: 1.2; }
+  .opt-a .row .rt b { display: block; font-size: 6.2px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .opt-a .row .rt span { font-size: 5.3px; color: #8a8a93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-a .row .dur { font-size: 5.4px; color: #9a9aa1; }
+  .opt-a .spacer { flex: 1; }
+  .opt-a .mini {
+    margin: 0 8px 5px; display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.92); border-radius: 10px; padding: 4px 7px 5px;
+    box-shadow: 0 4px 14px rgba(20,20,40,.16); border: 1px solid rgba(0,0,0,.05); position: relative;
+  }
+  .opt-a .mini .art { width: 20px; height: 20px; border-radius: 5px; }
+  .opt-a .mini .mt { flex: 1; min-width: 0; line-height: 1.15; }
+  .opt-a .mini .mt b { display: block; font-size: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-a .mini .mt span { font-size: 5.2px; color: #8a8a93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-a .mini .mbtn { width: 13px; height: 13px; display: flex; align-items: center; justify-content: center; }
+  .opt-a .mini .mbtn svg { width: 10px; height: 10px; }
+  .opt-a .mini .mprog { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 1.5px; border-radius: 2px; background: rgba(0,0,0,.1); overflow: hidden; }
+  .opt-a .mini .mprog i { display: block; height: 100%; width: 34%; background: #111; border-radius: 2px; }
+  .opt-a .tabbar { background: rgba(250,250,252,.94); border-top: 1px solid rgba(0,0,0,.08); color: #8a8a93; backdrop-filter: blur(14px); }
+
+  .opt-a .player { background: linear-gradient(180deg, #ffd9c9 0%, #ffece4 24%, #f7f4f6 52%, #ffffff 78%); color: #111114; padding: 0 15px 12px; }
+  .opt-a .player .ptop { display: flex; align-items: center; justify-content: space-between; padding: 9px 0 0; color: #111; }
+  .opt-a .player .ptop svg { width: 11px; height: 11px; }
+  .opt-a .player .ptop .ctx { text-align: center; line-height: 1.2; }
+  .opt-a .player .ptop .ctx b { display: block; font-size: 5px; font-weight: 800; letter-spacing: .1em; color: #a05a4b; }
+  .opt-a .player .ptop .ctx span { font-size: 6px; font-weight: 600; color: #5b5b63; }
+  .opt-a .player .big-art { width: 80%; aspect-ratio: 1; border-radius: 11px; margin: 16px auto 10px; box-shadow: 0 14px 26px rgba(150, 30, 60, .30); }
+  .opt-a .player .ptitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .opt-a .player .ptitle b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+  .opt-a .player .ptitle span { font-size: 8px; color: #e0455c; font-weight: 600; }
+  .opt-a .player .heart { width: 13px; height: 13px; color: var(--accent); flex-shrink: 0; }
+  .opt-a .player .prog { margin-top: 10px; }
+  .opt-a .player .track { height: 2.5px; border-radius: 3px; background: rgba(0,0,0,.12); overflow: hidden; }
+  .opt-a .player .track i { display: block; width: 38%; height: 100%; background: #111; border-radius: 3px; }
+  .opt-a .player .times { display: flex; justify-content: space-between; font-size: 5.6px; color: #86868b; margin-top: 3px; font-weight: 600; }
+  .opt-a .player .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; padding: 0 4px; }
+  .opt-a .player .controls svg { width: 14px; height: 14px; color: #111; }
+  .opt-a .player .controls .on { color: var(--accent); }
+  .opt-a .player .controls .playbtn { width: 27px; height: 27px; border-radius: 50%; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .opt-a .player .controls .playbtn svg { width: 13px; height: 13px; }
+  .opt-a .player .vol { display: flex; align-items: center; gap: 5px; margin-top: 9px; color: #86868b; }
+  .opt-a .player .vol svg { width: 8px; height: 8px; }
+  .opt-a .player .vol .bar { flex: 1; height: 2.5px; border-radius: 3px; background: rgba(0,0,0,.12); overflow: hidden; }
+  .opt-a .player .vol .bar i { display: block; width: 62%; height: 100%; background: #111; border-radius: 3px; }
+  .opt-a .player .pbottom { display: flex; align-items: center; justify-content: space-around; margin-top: 10px; color: #111; }
+  .opt-a .player .pbottom svg { width: 12px; height: 12px; }
+
+  /* ─────────── OPTION B — MIDNIGHT ─────────── */
+  .opt-b .home { background: #000000; color: #ffffff; }
+  .opt-b .home .home-title { display: flex; align-items: center; justify-content: space-between; padding: 4px 13px 7px; }
+  .opt-b .home .home-title h3 { font-size: 21px; font-weight: 800; letter-spacing: -0.035em; }
+  .opt-b .avatar { width: 17px; height: 17px; border-radius: 50%; background: linear-gradient(140deg, #ffb26b, #fa2d48); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 6.5px; font-weight: 800; }
+  .opt-b .home-body { padding: 0 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: hidden; }
+  .opt-b .hero { border-radius: 11px; height: 66px; position: relative; box-shadow: 0 5px 16px rgba(250, 45, 72, .20); }
+  .opt-b .hero .hero-text { position: absolute; left: 8px; bottom: 7px; z-index: 2; color: #fff; line-height: 1.15; }
+  .opt-b .hero .hero-kicker { font-size: 5px; font-weight: 800; letter-spacing: .12em; opacity: .92; }
+  .opt-b .hero .hero-title { font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .opt-b .hero .hero-sub { font-size: 5.6px; opacity: .9; font-weight: 500; }
+  .opt-b .sec-label { font-size: 8px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: baseline; }
+  .opt-b .sec-label span { font-size: 5.8px; color: var(--accent); font-weight: 600; }
+  .opt-b .shelf { display: flex; gap: 7px; }
+  .opt-b .tile { flex: 1; min-width: 0; }
+  .opt-b .tile .art { width: 100%; aspect-ratio: 1; border-radius: 8px; }
+  .opt-b .tile .t1 { font-size: 5.9px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .opt-b .tile .t2 { font-size: 5.2px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-b .row { display: flex; align-items: center; gap: 6px; }
+  .opt-b .row .art { width: 22px; height: 22px; border-radius: 5px; }
+  .opt-b .row .rt { flex: 1; min-width: 0; line-height: 1.2; }
+  .opt-b .row .rt b { display: block; font-size: 6.2px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .opt-b .row .rt span { font-size: 5.3px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-b .row .dur { font-size: 5.4px; color: #636366; }
+  .opt-b .spacer { flex: 1; }
+  .opt-b .mini {
+    margin: 0 8px 5px; display: flex; align-items: center; gap: 6px;
+    background: #1c1c1e; border-radius: 10px; padding: 4px 7px 5px; position: relative;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .opt-b .mini .art { width: 20px; height: 20px; border-radius: 5px; }
+  .opt-b .mini .mt { flex: 1; min-width: 0; line-height: 1.15; }
+  .opt-b .mini .mt b { display: block; font-size: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-b .mini .mt span { font-size: 5.2px; color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-b .mini .mbtn { width: 13px; height: 13px; display: flex; align-items: center; justify-content: center; }
+  .opt-b .mini .mbtn svg { width: 10px; height: 10px; }
+  .opt-b .mini .mprog { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 1.5px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .opt-b .mini .mprog i { display: block; height: 100%; width: 34%; background: #fff; border-radius: 2px; }
+  .opt-b .tabbar { background: rgba(10,10,12,.94); border-top: 1px solid rgba(255,255,255,.1); color: #8e8e93; backdrop-filter: blur(14px); }
+
+  .opt-b .player { background: radial-gradient(120% 72% at 50% 0%, #4b1f31 0%, #1a1318 44%, #000000 82%); color: #ffffff; padding: 0 15px 12px; }
+  .opt-b .player .ptop { display: flex; align-items: center; justify-content: space-between; padding: 9px 0 0; color: #fff; }
+  .opt-b .player .ptop svg { width: 11px; height: 11px; }
+  .opt-b .player .ptop .ctx { text-align: center; line-height: 1.2; }
+  .opt-b .player .ptop .ctx b { display: block; font-size: 5px; font-weight: 800; letter-spacing: .1em; color: #ff8fa3; }
+  .opt-b .player .ptop .ctx span { font-size: 6px; font-weight: 600; color: #c7c7cc; }
+  .opt-b .player .big-art { width: 80%; aspect-ratio: 1; border-radius: 11px; margin: 16px auto 10px; box-shadow: 0 16px 32px rgba(0, 0, 0, .6), 0 0 30px rgba(250, 45, 72, .12); }
+  .opt-b .player .ptitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .opt-b .player .ptitle b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+  .opt-b .player .ptitle span { font-size: 8px; color: #ff6b81; font-weight: 600; }
+  .opt-b .player .heart { width: 13px; height: 13px; color: var(--accent); flex-shrink: 0; }
+  .opt-b .player .prog { margin-top: 10px; }
+  .opt-b .player .track { height: 2.5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .opt-b .player .track i { display: block; width: 38%; height: 100%; background: #fff; border-radius: 3px; }
+  .opt-b .player .times { display: flex; justify-content: space-between; font-size: 5.6px; color: #98989f; margin-top: 3px; font-weight: 600; }
+  .opt-b .player .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; padding: 0 4px; }
+  .opt-b .player .controls svg { width: 14px; height: 14px; color: #fff; }
+  .opt-b .player .controls .on { color: var(--accent); }
+  .opt-b .player .controls .playbtn { width: 27px; height: 27px; border-radius: 50%; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; }
+  .opt-b .player .controls .playbtn svg { width: 13px; height: 13px; }
+  .opt-b .player .vol { display: flex; align-items: center; gap: 5px; margin-top: 9px; color: #98989f; }
+  .opt-b .player .vol svg { width: 8px; height: 8px; }
+  .opt-b .player .vol .bar { flex: 1; height: 2.5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .opt-b .player .vol .bar i { display: block; width: 62%; height: 100%; background: #fff; border-radius: 3px; }
+  .opt-b .player .pbottom { display: flex; align-items: center; justify-content: space-around; margin-top: 10px; color: #fff; }
+  .opt-b .player .pbottom svg { width: 12px; height: 12px; }
+
+  /* ─────────── OPTION C — AURA (aesthetic / ambient glass) ─────────── */
+  .opt-c .home { background: linear-gradient(175deg, #ffe7db 0%, #f6e9ff 30%, #eaf4ff 56%, #fbfaf7 82%, #ffffff 100%); color: #1a1626; }
+  .opt-c .blob { position: absolute; border-radius: 50%; filter: blur(18px); pointer-events: none; }
+  .opt-c .b1 { width: 100px; height: 100px; left: -30px; top: 60px; background: rgba(255, 138, 117, .38); }
+  .opt-c .b2 { width: 110px; height: 110px; right: -36px; top: 130px; background: rgba(167, 139, 250, .36); }
+  .opt-c .b3 { width: 90px; height: 90px; left: 30px; top: 250px; background: rgba(94, 234, 212, .22); }
+  .opt-c .home .contentlayer { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .opt-c .home .home-title { display: flex; align-items: center; justify-content: space-between; padding: 4px 13px 7px; }
+  .opt-c .home .home-title h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.04em; }
+  .opt-c .avatar { width: 17px; height: 17px; border-radius: 50%; background: linear-gradient(140deg, #f472b6, #8b5cf6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 6.5px; font-weight: 800; box-shadow: 0 2px 6px rgba(139, 92, 246, .35); }
+  .opt-c .home-body { padding: 0 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: hidden; }
+  .opt-c .hero { border-radius: 14px; height: 70px; position: relative; overflow: hidden; box-shadow: 0 10px 22px rgba(139, 92, 246, .28); }
+  .opt-c .hero .hero-art { position: absolute; inset: 0; }
+  .opt-c .hero .hero-text { position: absolute; left: 9px; bottom: 8px; z-index: 2; color: #fff; line-height: 1.15; }
+  .opt-c .hero .hero-kicker { font-size: 5px; font-weight: 800; letter-spacing: .14em; opacity: .92; }
+  .opt-c .hero .hero-title { font-size: 12.5px; font-weight: 800; letter-spacing: -0.025em; }
+  .opt-c .hero .hero-sub { font-size: 5.6px; opacity: .9; font-weight: 500; }
+  .opt-c .hero .play-overlay { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.85); color: #1a1626; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+  .opt-c .hero .play-overlay svg { width: 8px; height: 8px; }
+  .opt-c .sec-label { font-size: 8px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: baseline; color: #241c36; }
+  .opt-c .sec-label span { font-size: 5.8px; color: #e0455c; font-weight: 600; }
+  .opt-c .shelf { display: flex; gap: 8px; }
+  .opt-c .tile { flex: 1; min-width: 0; }
+  .opt-c .tile .art { width: 100%; aspect-ratio: 1; border-radius: 12px; box-shadow: 0 6px 14px rgba(60, 40, 110, .18); }
+  .opt-c .tile .t1 { font-size: 5.9px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; color: #241c36; }
+  .opt-c .tile .t2 { font-size: 5.2px; color: #8a8299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-c .row { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.7); border-radius: 10px; padding: 3px 6px 3px 3px; box-shadow: 0 3px 10px rgba(80, 60, 130, .07); backdrop-filter: blur(10px); }
+  .opt-c .row .art { width: 22px; height: 22px; border-radius: 7px; }
+  .opt-c .row .rt { flex: 1; min-width: 0; line-height: 1.2; }
+  .opt-c .row .rt b { display: block; font-size: 6.2px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; color: #241c36; }
+  .opt-c .row .rt span { font-size: 5.3px; color: #8a8299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-c .row .dur { font-size: 5.4px; color: #9a92aa; }
+  .opt-c .spacer { flex: 1; }
+  .opt-c .mini {
+    margin: 0 8px 5px; display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.62); border-radius: 13px; padding: 4px 7px 5px; position: relative;
+    border: 1px solid rgba(255,255,255,.85); backdrop-filter: blur(16px); box-shadow: 0 8px 20px rgba(80, 60, 130, .16);
+  }
+  .opt-c .mini .art { width: 21px; height: 21px; border-radius: 7px; }
+  .opt-c .mini .mt { flex: 1; min-width: 0; line-height: 1.15; }
+  .opt-c .mini .mt b { display: block; font-size: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #241c36; }
+  .opt-c .mini .mt span { font-size: 5.2px; color: #8a8299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .opt-c .mini .mbtn { width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; color: #241c36; }
+  .opt-c .mini .mbtn svg { width: 10px; height: 10px; }
+  .opt-c .mini .mprog { position: absolute; left: 11px; right: 11px; bottom: 2px; height: 1.5px; border-radius: 2px; background: rgba(40,20,70,.12); overflow: hidden; }
+  .opt-c .mini .mprog i { display: block; height: 100%; width: 34%; background: linear-gradient(90deg, #fa2d48, #8b5cf6); border-radius: 2px; }
+  .opt-c .tabbar { background: rgba(255,255,255,.5); border-top: 1px solid rgba(255,255,255,.8); color: #8a8299; backdrop-filter: blur(16px); }
+
+  .opt-c .player { background: linear-gradient(160deg, #ffc2a8 0%, #ff6484 30%, #8b5cf6 68%, #2c1b66 100%); color: #ffffff; padding: 0 15px 12px; }
+  .opt-c .player .blob { position: absolute; border-radius: 50%; filter: blur(22px); pointer-events: none; }
+  .opt-c .player .pb1 { width: 110px; height: 110px; left: -34px; top: 90px; background: rgba(255, 220, 170, .45); }
+  .opt-c .player .pb2 { width: 120px; height: 120px; right: -40px; bottom: 20px; background: rgba(76, 29, 149, .55); }
+  .opt-c .player .contentlayer { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .opt-c .player .ptop { display: flex; align-items: center; justify-content: space-between; padding: 9px 0 0; color: #fff; }
+  .opt-c .player .ptop svg { width: 11px; height: 11px; }
+  .opt-c .player .ptop .ctx { text-align: center; line-height: 1.2; }
+  .opt-c .player .ptop .ctx b { display: block; font-size: 5px; font-weight: 800; letter-spacing: .1em; color: rgba(255,255,255,.82); }
+  .opt-c .player .ptop .ctx span { font-size: 6px; font-weight: 600; color: #fff; }
+  .opt-c .player .big-art { width: 78%; aspect-ratio: 1; border-radius: 16px; margin: 15px auto 10px; box-shadow: 0 18px 34px rgba(40, 10, 70, .42), 0 0 0 1px rgba(255,255,255,.25); }
+  .opt-c .player .ptitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .opt-c .player .ptitle b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+  .opt-c .player .ptitle span { font-size: 8px; color: rgba(255,255,255,.82); font-weight: 500; }
+  .opt-c .player .heart { width: 13px; height: 13px; color: #fff; flex-shrink: 0; }
+  .opt-c .player .glass { margin-top: 9px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); border-radius: 16px; padding: 8px 10px 9px; backdrop-filter: blur(16px); box-shadow: 0 8px 20px rgba(30, 10, 60, .2); }
+  .opt-c .player .track { height: 2.5px; border-radius: 3px; background: rgba(255,255,255,.28); overflow: hidden; }
+  .opt-c .player .track i { display: block; width: 38%; height: 100%; background: #fff; border-radius: 3px; }
+  .opt-c .player .times { display: flex; justify-content: space-between; font-size: 5.6px; color: rgba(255,255,255,.82); margin-top: 3px; font-weight: 600; }
+  .opt-c .player .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 0 2px; }
+  .opt-c .player .controls svg { width: 14px; height: 14px; color: #fff; }
+  .opt-c .player .controls .on { color: #fff; opacity: 1; }
+  .opt-c .player .controls .off { opacity: .55; }
+  .opt-c .player .controls .playbtn { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.92); color: #2c1b66; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(20, 5, 50, .3); }
+  .opt-c .player .controls .playbtn svg { width: 13px; height: 13px; }
+  .opt-c .player .pbottom { display: flex; align-items: center; justify-content: space-around; margin-top: 9px; color: #fff; opacity: .95; }
+  .opt-c .player .pbottom svg { width: 12px; height: 12px; }
+
+  /* card footer text */
+  .card-desc { font-size: 12.5px; line-height: 1.5; color: #4a4a54; }
+  .card-desc b { color: #1d1d1f; font-weight: 700; }
+  .traits { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .trait { font-size: 10.5px; font-weight: 600; color: #5d5d68; background: #f2f3f7; border-radius: 999px; padding: 3px 9px; }
+  .tradeoff { margin-top: 9px; font-size: 11.5px; line-height: 1.45; color: #77777f; }
+  .tradeoff b { color: #55555f; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head">
+    <h1>Which Apple Music direction feels right for Elara?</h1>
+    <p>Each card shows <b>Home</b> (left) and <b>Now Playing</b> (right) in that direction. Same layout language in all three — the difference is mood, colour and material.</p>
+    <span class="hint">Click a card to pick one · add any notes in the terminal</span>
+  </div>
+
+  <div class="cards">
+
+    <!-- ══════════════ A — DAYLIGHT ══════════════ -->
+    <div class="card" data-choice="a" onclick="toggleSelect(this)">
+      <div class="card-top">
+        <div class="letter">A</div>
+        <div>
+          <h2>Daylight</h2>
+          <div class="kind">Classic Apple Music · light</div>
+        </div>
+      </div>
+
+      <div class="phones">
+        <!-- Home -->
+        <div class="phone opt-a">
+          <div class="screen home">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+            <div class="home-title"><h3>Home</h3><div class="avatar">P</div></div>
+            <div class="home-body">
+              <div class="hero art g1">
+                <div class="hero-text">
+                  <div class="hero-kicker">ELARA SESSIONS</div>
+                  <div class="hero-title">Late Night Drive</div>
+                  <div class="hero-sub">Made for you · 24 songs</div>
+                </div>
+              </div>
+              <div>
+                <div class="sec-label">Top Picks <span>See All</span></div>
+                <div class="shelf">
+                  <div class="tile"><div class="art g2"></div><div class="t1">Midnight Bloom</div><div class="t2">Elara Radio</div></div>
+                  <div class="tile"><div class="art g3"></div><div class="t1">Monsoon Tape</div><div class="t2">Playlist</div></div>
+                  <div class="tile"><div class="art g4"></div><div class="t1">Neon Cafe</div><div class="t2">Chill Mix</div></div>
+                </div>
+              </div>
+              <div>
+                <div class="sec-label">Recently Played</div>
+                <div style="display:flex;flex-direction:column;gap:5px">
+                  <div class="row"><div class="art g5"></div><div class="rt"><b>Kesariya</b><span>Arijit Singh</span></div><div class="dur">3:52</div></div>
+                  <div class="row"><div class="art g6"></div><div class="rt"><b>Golden Hour</b><span>JVKE</span></div><div class="dur">3:29</div></div>
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <div class="mini">
+                <div class="art g1"></div>
+                <div class="mt"><b>Late Night Drive</b><span>Elara Sessions</span></div>
+                <div class="mbtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+                <div class="mprog"><i></i></div>
+              </div>
+            </div>
+            <div class="tabbar">
+              <div class="tab active"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</div>
+              <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+              <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4v16M9 4v16M14 4l6 16"/></svg>Library</div>
+            </div>
+          </div>
+          <div class="caption">Home</div>
+        </div>
+        <!-- Player -->
+        <div class="phone opt-a">
+          <div class="screen player">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+            <div class="ptop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              <div class="ctx"><b>PLAYING FROM</b><span>Elara Sessions</span></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </div>
+            <div class="big-art art g1"></div>
+            <div class="ptitle">
+              <div><b>Late Night Drive</b><span>Elara Sessions</span></div>
+              <svg class="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.6 8.6 2.6 4.5 6.4 4.5c2 0 3.6 1.1 5.6 3.3 2-2.2 3.6-3.3 5.6-3.3 3.8 0 5.8 4.1 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg>
+            </div>
+            <div class="prog">
+              <div class="track"><i></i></div>
+              <div class="times"><span>1:24</span><span>-2:28</span></div>
+            </div>
+            <div class="controls">
+              <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 12L9 5v14z"/></svg>
+              <div class="playbtn"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2v14h2zM4 12l11 7V5z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+            </div>
+            <div class="vol">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>
+              <div class="bar"><i></i></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8a6 6 0 010 8M19 5a10 10 0 010 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <div class="pbottom">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v10H7zM13 7h4v10h-4z" opacity=".25"/><path d="M9 6h8v2H9zM9 16h8v2H9z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 7-9 11L3 10z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            </div>
+          </div>
+          <div class="caption">Now Playing</div>
+        </div>
+      </div>
+
+      <p class="card-desc"><b>White canvas, black text, coral-red accent.</b> Huge bold titles, airy artwork shelves, frosted white tab bar and pill mini-player. The most literal Apple Music look.</p>
+      <div class="traits"><span class="trait">#FFFFFF base</span><span class="trait">Coral #FA2D48</span><span class="trait">Airy &amp; iconic</span></div>
+      <p class="tradeoff"><b>Trade-off:</b> biggest contrast with today's black/violet app — every screen turns light, status bars flip to dark icons.</p>
+    </div>
+
+    <!-- ══════════════ B — MIDNIGHT ══════════════ -->
+    <div class="card" data-choice="b" onclick="toggleSelect(this)">
+      <div class="card-top">
+        <div class="letter">B</div>
+        <div>
+          <h2>Midnight</h2>
+          <div class="kind">Apple Music Dark</div>
+        </div>
+      </div>
+
+      <div class="phones">
+        <div class="phone opt-b">
+          <div class="screen home">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+            <div class="home-title"><h3>Home</h3><div class="avatar">P</div></div>
+            <div class="home-body">
+              <div class="hero art g1">
+                <div class="hero-text">
+                  <div class="hero-kicker">ELARA SESSIONS</div>
+                  <div class="hero-title">Late Night Drive</div>
+                  <div class="hero-sub">Made for you · 24 songs</div>
+                </div>
+              </div>
+              <div>
+                <div class="sec-label">Top Picks <span>See All</span></div>
+                <div class="shelf">
+                  <div class="tile"><div class="art g2"></div><div class="t1">Midnight Bloom</div><div class="t2">Elara Radio</div></div>
+                  <div class="tile"><div class="art g3"></div><div class="t1">Monsoon Tape</div><div class="t2">Playlist</div></div>
+                  <div class="tile"><div class="art g4"></div><div class="t1">Neon Cafe</div><div class="t2">Chill Mix</div></div>
+                </div>
+              </div>
+              <div>
+                <div class="sec-label">Recently Played</div>
+                <div style="display:flex;flex-direction:column;gap:5px">
+                  <div class="row"><div class="art g5"></div><div class="rt"><b>Kesariya</b><span>Arijit Singh</span></div><div class="dur">3:52</div></div>
+                  <div class="row"><div class="art g6"></div><div class="rt"><b>Golden Hour</b><span>JVKE</span></div><div class="dur">3:29</div></div>
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <div class="mini">
+                <div class="art g1"></div>
+                <div class="mt"><b>Late Night Drive</b><span>Elara Sessions</span></div>
+                <div class="mbtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+                <div class="mprog"><i></i></div>
+              </div>
+            </div>
+            <div class="tabbar">
+              <div class="tab active"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</div>
+              <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+              <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4v16M9 4v16M14 4l6 16"/></svg>Library</div>
+            </div>
+          </div>
+          <div class="caption">Home</div>
+        </div>
+        <div class="phone opt-b">
+          <div class="screen player">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+            <div class="ptop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              <div class="ctx"><b>PLAYING FROM</b><span>Elara Sessions</span></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </div>
+            <div class="big-art art g1"></div>
+            <div class="ptitle">
+              <div><b>Late Night Drive</b><span>Elara Sessions</span></div>
+              <svg class="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.6 8.6 2.6 4.5 6.4 4.5c2 0 3.6 1.1 5.6 3.3 2-2.2 3.6-3.3 5.6-3.3 3.8 0 5.8 4.1 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg>
+            </div>
+            <div class="prog">
+              <div class="track"><i></i></div>
+              <div class="times"><span>1:24</span><span>-2:28</span></div>
+            </div>
+            <div class="controls">
+              <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 12L9 5v14z"/></svg>
+              <div class="playbtn"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2v14h2zM4 12l11 7V5z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+            </div>
+            <div class="vol">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>
+              <div class="bar"><i></i></div>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8a6 6 0 010 8M19 5a10 10 0 010 14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <div class="pbottom">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v10H7zM13 7h4v10h-4z" opacity=".25"/><path d="M9 6h8v2H9zM9 16h8v2H9z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 7-9 11L3 10z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            </div>
+          </div>
+          <div class="caption">Now Playing</div>
+        </div>
+      </div>
+
+      <p class="card-desc"><b>True black, #1C1C1E surfaces, white text, coral-red accent.</b> Same layout and typography as Daylight, with Now Playing floating on a dim artwork-tinted glow.</p>
+      <div class="traits"><span class="trait">#000 base</span><span class="trait">OLED-friendly</span><span class="trait">Keeps dark identity</span></div>
+      <p class="tradeoff"><b>Trade-off:</b> closest to what the app is today — smaller leap, less of a "brand new" moment than light or ambient.</p>
+    </div>
+
+    <!-- ══════════════ C — AURA ══════════════ -->
+    <div class="card" data-choice="c" onclick="toggleSelect(this)">
+      <div class="card-top">
+        <div class="letter">C</div>
+        <div>
+          <h2>Aura</h2>
+          <div class="kind">Aesthetic Apple · ambient glass</div>
+        </div>
+        <span class="rec">Recommended</span>
+      </div>
+
+      <div class="phones">
+        <div class="phone opt-c">
+          <div class="screen home">
+            <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+            <div class="contentlayer">
+              <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+              <div class="home-title"><h3>Home</h3><div class="avatar">P</div></div>
+              <div class="home-body">
+                <div class="hero">
+                  <div class="hero-art art g1"></div>
+                  <div class="hero-text">
+                    <div class="hero-kicker">ELARA SESSIONS</div>
+                    <div class="hero-title">Late Night Drive</div>
+                    <div class="hero-sub">Made for you · 24 songs</div>
+                  </div>
+                  <div class="play-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+                </div>
+                <div>
+                  <div class="sec-label">Top Picks <span>See All</span></div>
+                  <div class="shelf">
+                    <div class="tile"><div class="art g2"></div><div class="t1">Midnight Bloom</div><div class="t2">Elara Radio</div></div>
+                    <div class="tile"><div class="art g3"></div><div class="t1">Monsoon Tape</div><div class="t2">Playlist</div></div>
+                    <div class="tile"><div class="art g4"></div><div class="t1">Neon Cafe</div><div class="t2">Chill Mix</div></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="sec-label">Recently Played</div>
+                  <div style="display:flex;flex-direction:column;gap:5px">
+                    <div class="row"><div class="art g5"></div><div class="rt"><b>Kesariya</b><span>Arijit Singh</span></div><div class="dur">3:52</div></div>
+                    <div class="row"><div class="art g6"></div><div class="rt"><b>Golden Hour</b><span>JVKE</span></div><div class="dur">3:29</div></div>
+                  </div>
+                </div>
+                <div class="spacer"></div>
+                <div class="mini">
+                  <div class="art g1"></div>
+                  <div class="mt"><b>Late Night Drive</b><span>Elara Sessions</span></div>
+                  <div class="mbtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+                  <div class="mprog"><i></i></div>
+                </div>
+              </div>
+              <div class="tabbar">
+                <div class="tab active"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>Home</div>
+                <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</div>
+                <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4v16M9 4v16M14 4l6 16"/></svg>Library</div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">Home</div>
+        </div>
+        <div class="phone opt-c">
+          <div class="screen player">
+            <div class="blob pb1"></div><div class="blob pb2"></div>
+            <div class="contentlayer">
+              <div class="statusbar"><span>9:41</span><span class="status-icons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+              <div class="ptop">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+                <div class="ctx"><b>PLAYING FROM</b><span>Elara Sessions</span></div>
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+              </div>
+              <div class="big-art art g1"></div>
+              <div class="ptitle">
+                <div><b>Late Night Drive</b><span>Elara Sessions</span></div>
+                <svg class="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.6 8.6 2.6 4.5 6.4 4.5c2 0 3.6 1.1 5.6 3.3 2-2.2 3.6-3.3 5.6-3.3 3.8 0 5.8 4.1 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg>
+              </div>
+              <div class="glass">
+                <div class="track"><i></i></div>
+                <div class="times"><span>1:24</span><span>-2:28</span></div>
+                <div class="controls">
+                  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 12L9 5v14z"/></svg>
+                  <div class="playbtn"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></div>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5h-2v14h2zM4 12l11 7V5z"/></svg>
+                  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+                </div>
+              </div>
+              <div class="pbottom" style="margin-top:auto">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h4v10H7zM13 7h4v10h-4z" opacity=".35"/><path d="M9 6h8v2H9zM9 16h8v2H9z"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 7-9 11L3 10z"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="caption">Now Playing</div>
+        </div>
+      </div>
+
+      <p class="card-desc"><b>Light canvas washed with soft colour pulled from album art.</b> Frosted-glass mini-player and controls, rounded floating list rows, oversized artwork, a dreamier backdrop on Now Playing. Apple Music's structure with a modern-glass aesthetic.</p>
+      <div class="traits"><span class="trait">Ambient art colour</span><span class="trait">Glass &amp; soft glow</span><span class="trait">Coral accent</span></div>
+      <p class="tradeoff"><b>Trade-off:</b> the most distinctive and "aesthetic"; most custom drawing (blur + colour from artwork) and needs care to stay smooth on low-end phones.</p>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
