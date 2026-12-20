@@ -40,11 +40,10 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
-import com.piroman.elara.ui.theme.AuraViolet
 
 /**
  * Elara Wrapped — this month's listening, as one recap screen.
@@ -189,7 +188,7 @@ fun WrappedScreen(
                     ) {
                         Text(
                             text = "${index + 1}",
-                            color = AuraViolet,
+                            color = AuraAccent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(28.dp)
@@ -256,7 +255,7 @@ private fun WrappedStatCard(
     ) {
         Text(
             text = value,
-            color = AuraViolet,
+            color = AuraAccent,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )

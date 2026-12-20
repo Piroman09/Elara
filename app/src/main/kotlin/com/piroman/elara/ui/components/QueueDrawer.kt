@@ -67,7 +67,7 @@ import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
 import com.piroman.elara.ui.theme.AuraCardSubtle
 import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraViolet
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.Motion
@@ -168,7 +168,7 @@ fun QueueDrawer(
                             Icon(
                                 imageVector = Icons.Default.QueueMusic,
                                 contentDescription = null,
-                                tint = AuraViolet,
+                                tint = AuraAccent,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -208,7 +208,7 @@ fun QueueDrawer(
                                 Icon(
                                     imageVector = Icons.Default.Shuffle,
                                     contentDescription = if (isShuffle) "Shuffle on" else "Shuffle off",
-                                    tint = if (isShuffle) AuraViolet else AuraTextSecondary,
+                                    tint = if (isShuffle) AuraAccent else AuraTextSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -220,7 +220,7 @@ fun QueueDrawer(
                                         Icons.Default.Repeat
                                     },
                                     contentDescription = "Repeat ${repeatMode.name.lowercase()}",
-                                    tint = if (repeatMode == RepeatMode.OFF) AuraTextSecondary else AuraViolet,
+                                    tint = if (repeatMode == RepeatMode.OFF) AuraTextSecondary else AuraAccent,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -349,7 +349,7 @@ fun QueueDrawer(
 private fun SectionLabel(text: String, accent: Boolean = false) {
     Text(
         text = text.uppercase(),
-        color = if (accent) AuraViolet else Color.White.copy(alpha = 0.55f),
+        color = if (accent) AuraAccent else Color.White.copy(alpha = 0.55f),
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
@@ -523,7 +523,7 @@ private fun SimilarTrackRow(
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Play next",
-                tint = AuraViolet,
+                tint = AuraAccent,
                 modifier = Modifier.size(18.dp)
             )
         }

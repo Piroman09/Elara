@@ -18,8 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.piroman.elara.ui.theme.AuraViolet
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 
 /**
  * Placeholder shown wherever a track has no usable cover — YouTube Music rows
@@ -28,7 +27,7 @@ import com.piroman.elara.ui.theme.AuraPurple
  * deliberate "no artwork" state.
  */
 private val FallbackBrush = Brush.linearGradient(
-    listOf(AuraPurple.copy(alpha = 0.35f), AuraViolet.copy(alpha = 0.25f))
+    listOf(AuraAccent.copy(alpha = 0.35f), AuraAccent.copy(alpha = 0.25f))
 )
 
 /**

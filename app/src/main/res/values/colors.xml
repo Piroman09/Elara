@@ -9,7 +9,7 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Aura Theme Colors -->
-    <color name="aura_bg">#070709</color>
+    <color name="aura_bg">#FDFBF8</color>
     <color name="aura_purple">#8b5cf6</color>
     <color name="aura_cyan">#06b6d4</color>
     <color name="aura_pink">#ec4899</color>

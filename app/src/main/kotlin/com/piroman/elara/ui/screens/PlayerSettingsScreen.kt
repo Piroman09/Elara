@@ -54,11 +54,10 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
 import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
-import com.piroman.elara.ui.theme.AuraViolet
 
 /**
  * Player Settings screen matching the glass-card design from the reference.
@@ -155,7 +154,7 @@ fun PlayerSettingsScreen(
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(
-                                        if (selected) AuraPurple.copy(alpha = 0.2f)
+                                        if (selected) AuraAccent.copy(alpha = 0.2f)
                                         else AuraCardStrong
                                     )
                                     .clickable { viewModel.setSpeedMode(mode) }
@@ -164,7 +163,7 @@ fun PlayerSettingsScreen(
                             ) {
                                 Text(
                                     text = mode.label,
-                                    color = if (selected) AuraViolet else AuraTextSecondary,
+                                    color = if (selected) AuraAccent else AuraTextSecondary,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
@@ -314,13 +313,13 @@ private fun IconPill(icon: ImageVector) {
         modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(AuraPurple.copy(alpha = 0.15f)),
+            .background(AuraAccent.copy(alpha = 0.15f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AuraPurple,
+            tint = AuraAccent,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -361,8 +360,8 @@ private fun ToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = AuraPurple,
-                checkedTrackColor = AuraPurple.copy(alpha = 0.5f),
+                checkedThumbColor = AuraAccent,
+                checkedTrackColor = AuraAccent.copy(alpha = 0.5f),
                 uncheckedThumbColor = AuraTextSecondary,
                 uncheckedTrackColor = AuraCardStrong
             )
@@ -408,7 +407,7 @@ private fun SliderRow(
             }
             Text(
                 text = valueLabel,
-                color = AuraViolet,
+                color = AuraAccent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -425,8 +424,8 @@ private fun SliderRow(
             valueRange = valueRange,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = AuraPurple,
-                activeTrackColor = AuraPurple,
+                thumbColor = AuraAccent,
+                activeTrackColor = AuraAccent,
                 inactiveTrackColor = AuraCardStrong
             ),
             modifier = Modifier.fillMaxWidth()
@@ -444,7 +443,7 @@ private fun SliderRow(
                     color = if (
                         (label == "Off" && snappedValue == 0f) ||
                         (label != "Off" && label.removeSuffix("s").toIntOrNull() == snappedValue.toInt())
-                    ) AuraViolet else AuraTextTertiary,
+                    ) AuraAccent else AuraTextTertiary,
                     fontSize = 10.sp,
                     fontWeight = if (
                         (label == "Off" && snappedValue == 0f) ||

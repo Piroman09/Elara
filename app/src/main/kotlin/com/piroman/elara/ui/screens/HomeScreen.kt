@@ -46,9 +46,9 @@ import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.components.TrackContextMenu
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraHomeGlow
+import com.piroman.elara.ui.theme.AuraAmbientWarm
 import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraViolet
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.data.model.Track
 
@@ -207,7 +207,7 @@ fun HomeScreen(
     val density = LocalDensity.current
     val homeGradient = remember(density) {
         Brush.verticalGradient(
-            colors = listOf(AuraHomeGlow, AuraBg),
+            colors = listOf(AuraAmbientWarm, AuraBg),
             startY = 0f,
             endY = with(density) { HomeGlowHeight.toPx() }
         )
@@ -653,7 +653,7 @@ private fun ChipShelf(
                 ) {
                     Text(
                         text = name,
-                        color = AuraViolet,
+                        color = AuraAccent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
@@ -724,7 +724,7 @@ fun HomeTrackCard(
     downloadState: DownloadManager.State? = null,
     isDownloaded: Boolean = false,
     isPlaying: Boolean = false,
-    accentColor: Color = AuraViolet
+    accentColor: Color = AuraAccent
 ) {
     val menuOpen = remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }

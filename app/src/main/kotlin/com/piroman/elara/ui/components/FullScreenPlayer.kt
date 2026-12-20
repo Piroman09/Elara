@@ -55,8 +55,7 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
 import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraPurple
-import com.piroman.elara.ui.theme.AuraViolet
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.Motion
@@ -148,7 +147,7 @@ fun FullScreenPlayer(
 
     val accent = runCatching {
         Color(android.graphics.Color.parseColor(track!!.accentColor ?: "#8B5CF6"))
-    }.getOrDefault(AuraPurple)
+    }.getOrDefault(AuraAccent)
 
     // Derived, not remembered-on-position. `derivedStateOf` recomputes lazily
     // and — the important part — only notifies when the *computed value*
@@ -384,7 +383,7 @@ fun FullScreenPlayer(
                 // Pixel Material 3 Squircle Play/Pause FAB
                 FloatingActionButton(
                     onClick = { viewModel.togglePlay() },
-                    containerColor = AuraViolet,
+                    containerColor = AuraAccent,
                     contentColor = Color.Black,
                     shape = RoundedCornerShape(26.dp),
                     modifier = Modifier.size(64.dp)
@@ -404,7 +403,7 @@ fun FullScreenPlayer(
                     Icon(
                         imageVector = Icons.Default.Lyrics,
                         contentDescription = "Lyrics",
-                        tint = if (showLyrics) AuraViolet else Color.White
+                        tint = if (showLyrics) AuraAccent else Color.White
                     )
                 }
             }
@@ -461,7 +460,7 @@ private fun SleepTimerButton(
                 } else {
                     "Sleep timer"
                 },
-                tint = if (active) AuraViolet else Color.White
+                tint = if (active) AuraAccent else Color.White
             )
         }
 
@@ -478,7 +477,7 @@ private fun SleepTimerButton(
                     text = {
                         Text(
                             text = minutes?.let { "$it minutes" } ?: "Off",
-                            color = if (isCurrent) AuraViolet else AuraTextPrimary
+                            color = if (isCurrent) AuraAccent else AuraTextPrimary
                         )
                     },
                     onClick = {
@@ -622,7 +621,7 @@ private fun SeekSection(
         },
         valueRange = 0f..sliderMax,
         isPlaying = isPlaying,
-        activeColor = AuraViolet
+        activeColor = AuraAccent
     )
 
     Row(
@@ -644,7 +643,7 @@ fun PixelSquigglySlider(
     valueRange: ClosedFloatingPointRange<Float>,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
-    activeColor: Color = AuraViolet,
+    activeColor: Color = AuraAccent,
     inactiveColor: Color = Color.White.copy(alpha = 0.2f)
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveTransition")

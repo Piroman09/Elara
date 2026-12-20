@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.backup.RestoreReport
 import com.piroman.elara.data.diagnostics.PlaybackDiagnostics
 import com.piroman.elara.data.source.SourceSetting
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraWarning
 import kotlinx.coroutines.Dispatchers
@@ -171,7 +171,7 @@ fun SourceSettingsDialog(
                             selected = setting == current,
                             onClick = { onSelect(setting) },
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = AuraPurple,
+                                selectedColor = AuraAccent,
                                 unselectedColor = AuraTextSecondary
                             )
                         )
@@ -221,8 +221,8 @@ fun SourceSettingsDialog(
                         checked = dataSaverEnabled,
                         onCheckedChange = onDataSaverChange,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = AuraPurple,
-                            checkedTrackColor = AuraPurple.copy(alpha = 0.5f)
+                            checkedThumbColor = AuraAccent,
+                            checkedTrackColor = AuraAccent.copy(alpha = 0.5f)
                         )
                     )
                 }
@@ -247,17 +247,17 @@ fun SourceSettingsDialog(
                         backupMessage = null
                         exportLauncher.launch(backupFileName())
                     }) {
-                        Icon(Icons.Default.Backup, contentDescription = null, tint = AuraPurple, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Backup, contentDescription = null, tint = AuraAccent, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Export", color = AuraPurple, fontSize = 13.sp)
+                        Text("Export", color = AuraAccent, fontSize = 13.sp)
                     }
                     TextButton(onClick = {
                         backupMessage = null
                         showRestoreConfirm = true
                     }) {
-                        Icon(Icons.Default.Restore, contentDescription = null, tint = AuraPurple, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Restore, contentDescription = null, tint = AuraAccent, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Restore", color = AuraPurple, fontSize = 13.sp)
+                        Text("Restore", color = AuraAccent, fontSize = 13.sp)
                     }
                 }
                 backupMessage?.let { message ->
@@ -309,13 +309,13 @@ fun SourceSettingsDialog(
                             androidx.compose.ui.text.AnnotatedString(diagLines.joinToString("\n"))
                         )
                     }) {
-                        Text("Copy to clipboard", color = AuraPurple, fontSize = 13.sp)
+                        Text("Copy to clipboard", color = AuraAccent, fontSize = 13.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done", color = AuraPurple, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onDismiss) { Text("Done", color = AuraAccent, fontWeight = FontWeight.Bold) }
         },
         containerColor = AuraMenu
     )

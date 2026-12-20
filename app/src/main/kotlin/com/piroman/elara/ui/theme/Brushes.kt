@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
  * from the generic [PlaylistBrush] while staying in the theme's hue.
  */
 val LikedSongsBrush = Brush.linearGradient(
-    listOf(Color(0xFF6D28D9), AuraLavender)
+    listOf(Color(0xFF6D28D9), AuraAmbientLavender)
 )
 
 /**
@@ -31,5 +31,5 @@ val DownloadsBrush = Brush.linearGradient(
 
 /** The signature gradient. Was violet → pink; now violet → light violet. */
 val PlaylistBrush = Brush.linearGradient(
-    listOf(AuraPurple, AuraViolet)
+    listOf(AuraAccent, AuraAccent)
 )

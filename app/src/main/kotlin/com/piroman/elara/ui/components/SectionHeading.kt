@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.piroman.elara.ui.theme.AuraViolet
+import com.piroman.elara.ui.theme.AuraAccent
 import android.provider.Settings
 
 /**
@@ -53,18 +53,18 @@ import android.provider.Settings
  *
  * ## The colour
  *
- * [AuraViolet], not [com.piroman.elara.ui.theme.AuraPurple]. This heading is the
+ * [AuraAccent], not [com.piroman.elara.ui.theme.AuraAccent]. This heading is the
  * one place a section is announced, so it wants the eye-catching end of the
  * palette — the same job the reference design gives its own accent. The two
  * candidates were measured against the near-black background rather than
  * guessed:
  *
- * - [AuraViolet] `#A78BFA` — 7.4:1 against [com.piroman.elara.ui.theme.AuraBg],
- *   and 6.9:1 against the lighter `AuraHomeGlow` at the top of Home.
- * - [AuraPurple] `#8B5CF6` — 4.75:1, dropping to 4.46:1 over the Home glow,
+ * - [AuraAccent] `#A78BFA` — 7.4:1 against [com.piroman.elara.ui.theme.AuraBg],
+ *   and 6.9:1 against the lighter `AuraAmbientWarm` at the top of Home.
+ * - [AuraAccent] `#8B5CF6` — 4.75:1, dropping to 4.46:1 over the Home glow,
  *   which is under the 4.5:1 floor for text this size.
  *
- * [AuraViolet] is documented as the "active state" accent (shuffle on, repeat
+ * [AuraAccent] is documented as the "active state" accent (shuffle on, repeat
  * on). Reusing it here does not collide with that: a heading is not a control,
  * so there is no state for a reader to misread. Being the *lighter* of the two
  * purples is also what makes the heading read as a heading against the cards.
@@ -82,7 +82,7 @@ import android.provider.Settings
  * The bars animate in the draw phase only — the phase `State` is read inside the
  * Canvas lambda, never in composition, so a playing heading costs zero
  * recompositions and shares the cost profile of the squiggly slider. Bars are
- * [AuraViolet] like the text they sit beside; violet-tinting them differently
+ * [AuraAccent] like the text they sit beside; violet-tinting them differently
  * would break the one-accent-per-heading rule. Hidden when idle — an idle
  * equalizer contradicts the state it exists to show.
  *
@@ -112,13 +112,13 @@ fun SectionHeading(
             exit = fadeOut() + shrinkHorizontally()
         ) {
             EqualizerBars(
-                barColor = AuraViolet,
+                barColor = AuraAccent,
                 modifier = Modifier.padding(end = 8.dp)
             )
         }
         Text(
             text = text,
-            color = AuraViolet,
+            color = AuraAccent,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,

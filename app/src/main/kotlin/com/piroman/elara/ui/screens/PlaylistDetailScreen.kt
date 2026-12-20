@@ -87,11 +87,10 @@ import com.piroman.elara.ui.theme.AuraDownload
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraField
 import com.piroman.elara.ui.theme.AuraMenu
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
-import com.piroman.elara.ui.theme.AuraViolet
 import com.piroman.elara.ui.theme.LikedSongsBrush
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.ui.theme.PlaylistBrush
@@ -245,7 +244,7 @@ fun PlaylistDetailScreen(
                 // One exit that is impossible to miss, instead of leaving the
                 // user to guess that the toggle turns itself off.
                 TextButton(onClick = { reorderMode = false }) {
-                    Text("Done", color = AuraViolet, fontWeight = FontWeight.Bold)
+                    Text("Done", color = AuraAccent, fontWeight = FontWeight.Bold)
                 }
             } else {
                 if (canReorder) {
@@ -414,8 +413,8 @@ fun PlaylistDetailScreen(
                             unfocusedContainerColor = AuraField,
                             focusedTextColor = AuraTextPrimary,
                             unfocusedTextColor = AuraTextPrimary,
-                            cursorColor = AuraPurple,
-                            focusedIndicatorColor = AuraPurple,
+                            cursorColor = AuraAccent,
+                            focusedIndicatorColor = AuraAccent,
                             unfocusedIndicatorColor = Color.Transparent
                         )
                     )
@@ -607,12 +606,12 @@ private fun SortMenu(
                 text = {
                     Text(
                         option.label,
-                        color = if (option == current) AuraViolet else AuraTextPrimary
+                        color = if (option == current) AuraAccent else AuraTextPrimary
                     )
                 },
                 trailingIcon = {
                     if (option == current) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = AuraViolet)
+                        Icon(Icons.Default.Check, contentDescription = null, tint = AuraAccent)
                     }
                 },
                 onClick = {

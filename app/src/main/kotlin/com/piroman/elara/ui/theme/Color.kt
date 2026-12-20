@@ -3,114 +3,135 @@ package com.piroman.elara.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /*
- * ELARA is **black and purple**: a near-black base carrying violet accents.
+ * Aura: a light-first palette. A warm off-white canvas carries near-black ink,
+ * a coral-red accent marks anything active, and soft ambient washes add colour
+ * without tinting UI chrome.
  *
- * The first pass at "make the ui purple" tinted every surface violet, which was
- * too far — the app read as purple-on-purple and lost the contrast that makes a
- * dark theme legible. The surfaces below are black again (with only a faint
- * violet cast so they sit in the same family), and the purple lives where it
- * earns attention: the primary accent, active states, the playlist gradients,
- * the home glow and the full-screen player's glow.
- *
- * Semantic colours are deliberately *not* violet: an error is red, a download is
- * emerald, a warning is amber, and Spotify's import affordance is Spotify green.
- * Re-tinting those would cost the ability to read state at a glance.
+ * Surfaces are light. Violet survives only in the ambient gradient palette
+ * (never as a surface or control tint), and semantic colours stay semantic:
+ * an error is red, a download is emerald, a warning is amber, and Spotify's
+ * import affordance is Spotify green.
  */
 
-/** Near-black app background, with the faintest violet cast. */
-val AuraBg = Color(0xFF08070C)
+// Brand and accent
 
-/** Signature violet. The app's primary accent. */
-val AuraPurple = Color(0xFF8B5CF6)
+/** Primary accent: active tab, play fills, hearts, selected chips. */
+val AuraAccent = Color(0xFFFA2D48)
+
+/** Pressed state for accent fills. */
+val AuraAccentPressed = Color(0xFFE11D3F)
+
+/** Accent-coloured text below 18 sp (≈5:1 on white). */
+val AuraAccentText = Color(0xFFC81E38)
+
+/** Tinted background behind accent chips and labels. */
+val AuraAccentSoft = Color(0xFFFFE8EC)
+
+/** Text and icons on accent fills. */
+val AuraOnAccent = Color(0xFFFFFFFF)
+
+// Canvas and surfaces
+
+/** App canvas (warm paper white). */
+val AuraBg = Color(0xFFFDFBF8)
+
+/** Scaffold background. */
+val AuraScaffoldSurface = Color(0xFFFDFBF8)
+
+/** Cards, sheets and dialogs. */
+val AuraSurface = Color(0xFFFFFFFF)
+
+/** Chips, search field and secondary fills. */
+val AuraContainer = Color(0xFFF4F0F6)
+
+/** Hairlines and borders on light. */
+val AuraOutline = Color(0xFFE8E2EE)
+
+/** Text-field fill. */
+val AuraField = Color(0xFFF2EEF5)
+
+/** Dropdown / context menu surface. */
+val AuraMenu = Color(0xFFFFFFFF)
+
+/** Mini-player glass fill. */
+val AuraPlayerSurface = Color(0xE6FFFFFF)
+
+// Text
+
+/** Titles and body. */
+val AuraTextPrimary = Color(0xFF1B1626)
+
+/** Subtitles and metadata. */
+val AuraTextSecondary = Color(0xFF6F6A7A)
+
+/** Captions; decorative only. */
+val AuraTextTertiary = Color(0xFF9B95A5)
+
+/** Text over artwork / player gradient. */
+val AuraOnArtPrimary = Color(0xFFFFFFFF)
+
+/** Secondary text over artwork. */
+val AuraOnArtSecondary = Color(0xCCFFFFFF)
+
+// Semantic
+
+/** Success / imported. */
+val AuraSuccess = Color(0xFF15803D)
+
+/** Errors and destructive actions. */
+val AuraError = Color(0xFFD92D20)
+
+/** Downloaded tick / Downloads. */
+val AuraDownload = Color(0xFF059669)
+
+/** Warnings and diagnostics. */
+val AuraWarning = Color(0xFFB45309)
 
 /**
- * Light violet. Carries the "active / selected" role — shuffle on, repeat on,
- * the current lyric line, an enabled toggle.
- *
- * This replaced a cyan (`#06B6D4`) that was doing that job. Cyan sat outside the
- * app's hue entirely, so every active control read as a foreign accent;
- * [AuraViolet] is unmistakably part of the theme while staying lighter and
- * brighter than [AuraPurple], which is what lets an active state still pop.
- */
-val AuraViolet = Color(0xFFA78BFA)
-
-/** Warm end of the signature gradient — a soft lavender. */
-val AuraLavender = Color(0xFFC4B5FD)
-
-/**
- * Elevated surfaces for dialogs and panels. Kept black rather than violet so the
- * accents above have something to sit against; separated from [AuraBg] by a
- * hairline outline rather than a visible card colour.
- */
-val AuraSurface = Color(0xFF100E15)
-val AuraContainer = Color(0xFF16141C)
-val AuraOutline = Color(0xFF2A2733)
-val AuraSuccess = Color(0xFF22C55E)
-
-/**
- * Semantic text colours. Before these existed the same three roles were spelled
- * `Color.Gray`, `Color(0xFF8A8A96)` and `Color(0xFF9CA3AF)` in different files,
- * so secondary text drifted between three different greys.
- */
-val AuraTextPrimary = Color(0xFFFFFFFF)
-val AuraTextSecondary = Color(0xFF9A9AA8)
-val AuraTextTertiary = Color(0xFF6E6E7A)
-
-/** Destructive / failure accent (delete buttons, playback errors). */
-val AuraError = Color(0xFFF87171)
-
-/**
- * The emerald used for the downloads affordance — the tick on a saved song and
- * the "Downloads" card gradient. Distinct from [AuraSuccess], which is the
- * Spotify-import green.
- */
-val AuraDownload = Color(0xFF34D399)
-
-/** Attention / caution accent (diagnostics affordances). */
-val AuraWarning = Color(0xFFFBBF24)
-
-/**
- * The standard glass card fill and hairline border. Neutral white at low alpha,
- * so a card reads as black glass — violet-tinting these was what made the
- * surfaces look purple-on-purple. Alpha is baked in so these are compile-time
- * constants and identical everywhere.
- */
-val AuraCard = Color(0x0FFFFFFF)
-val AuraCardStrong = Color(0x14FFFFFF)
-val AuraCardBorder = Color(0x14FFFFFF)
-
-/** Barely-there fill for empty-state rows that shouldn't read as cards. */
-val AuraCardSubtle = Color(0x08FFFFFF)
-
-/** Text-field fill (unfocused). The focused state uses [AuraCardStrong]. */
-val AuraField = Color(0x0DFFFFFF)
-
-/**
- * Floating surface behind dropdown menus and alert dialogs. Every `DropdownMenu`
- * and `AlertDialog` in the app was carrying its own `Color(0xFF1A1A1C)` literal.
- */
-val AuraMenu = Color(0xFF18161E)
-
-/**
- * Spotify's brand green. Declared twice before this — once privately in
- * `ImportSpotifyDialog` and again in `LibraryScreen` — for the same accent.
- * Kept green on purpose: it marks a Spotify-branded action, so it should not
- * follow the app's own hue.
+ * Spotify's brand green. Kept green on purpose: it marks a Spotify-branded
+ * action, so it should not follow the app's own hue.
  */
 val SpotifyBrand = Color(0xFF1DB954)
 
-/**
- * The surfaces that used to be spelled out as file-local literals in three
- * different components — `#15151B` in `FloatingPlayer`, `#16161D` in
- * `QueueDrawer`, `#0B0B10` in `MainScaffold` — none of which matched
- * [AuraContainer]. They are the same material and now say so.
- */
-val AuraPlayerSurface = AuraContainer
-val AuraScaffoldSurface = Color(0xFF0C0B10)
+// Glass and shadow
 
-/**
- * The glow behind the Home header and the top of the full-screen player. This is
- * one of the few places the purple is allowed to fill a large area, because it
- * is a soft gradient into black rather than a flat purple surface.
- */
-val AuraHomeGlow = Color(0xFF140F20)
+/** Standard glass fill (80% white). */
+val AuraCard = Color(0xCCFFFFFF)
+
+/** Denser glass (90% white). */
+val AuraCardStrong = Color(0xE6FFFFFF)
+
+/** Hairline on light glass (10% ink). */
+val AuraCardBorder = Color(0x1A1B1626)
+
+/** Barely-there fill. */
+val AuraCardSubtle = Color(0x66FFFFFF)
+
+/** White hairline on artwork / player. */
+val AuraGlassBorder = Color(0x66FFFFFF)
+
+/** Soft shadow (12% ink). */
+val AuraShadow = Color(0x1F1B1626)
+
+// Ambient palette (gradients only; never UI chrome)
+
+/** Ambient coral. */
+val AuraAmbientCoral = Color(0xFFFF9A7B)
+
+/** Ambient rose. */
+val AuraAmbientRose = Color(0xFFFF5F7E)
+
+/** Ambient violet. */
+val AuraAmbientViolet = Color(0xFF8B5CF6)
+
+/** Ambient lavender. */
+val AuraAmbientLavender = Color(0xFFC4B5FD)
+
+/** Ambient sky. */
+val AuraAmbientSky = Color(0xFF7DD3FC)
+
+/** Ambient mint. */
+val AuraAmbientMint = Color(0xFF5EEAD4)
+
+/** Ambient warm cream. */
+val AuraAmbientWarm = Color(0xFFFFF3E9)

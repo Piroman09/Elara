@@ -32,8 +32,7 @@ import com.piroman.elara.ui.components.SectionHeading
 import com.piroman.elara.ui.components.TextInputDialog
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCard
-import com.piroman.elara.ui.theme.AuraPurple
-import com.piroman.elara.ui.theme.AuraViolet
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraDownload
 import com.piroman.elara.ui.theme.DownloadsBrush
 import com.piroman.elara.ui.theme.LikedSongsBrush
@@ -95,7 +94,7 @@ fun LibraryScreen(
                 .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.horizontalGradient(
-                        listOf(AuraPurple.copy(alpha = 0.25f), AuraCard)
+                        listOf(AuraAccent.copy(alpha = 0.25f), AuraCard)
                     )
                 )
                 .clickable(onClick = onOpenWrapped)
@@ -106,13 +105,13 @@ fun LibraryScreen(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(AuraPurple.copy(alpha = 0.15f)),
+                    .background(AuraAccent.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Whatshot,
                     contentDescription = null,
-                    tint = AuraViolet,
+                    tint = AuraAccent,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -174,11 +173,11 @@ fun LibraryScreen(
                             Icon(
                                 Icons.Default.Add,
                                 contentDescription = null,
-                                tint = AuraPurple,
+                                tint = AuraAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("New", color = AuraPurple, fontWeight = FontWeight.Bold)
+                            Text("New", color = AuraAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

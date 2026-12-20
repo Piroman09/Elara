@@ -38,11 +38,10 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
 import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
-import com.piroman.elara.ui.theme.AuraViolet
 
 /**
  * Listening statistics: total time spent playing music and how many unique
@@ -148,13 +147,13 @@ private fun StatCard(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(AuraPurple.copy(alpha = 0.15f)),
+                .background(AuraAccent.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = AuraPurple,
+                tint = AuraAccent,
                 modifier = Modifier.size(22.dp)
             )
         }

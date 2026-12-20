@@ -32,17 +32,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.theme.AuraPlayerSurface
-import com.piroman.elara.ui.theme.AuraViolet
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import kotlinx.coroutines.flow.StateFlow
 
 private val PlayerSurface = AuraPlayerSurface
 private val PlayerBorder = Brush.horizontalGradient(
-    listOf(AuraPurple.copy(alpha = 0.5f), AuraViolet.copy(alpha = 0.5f))
+    listOf(AuraAccent.copy(alpha = 0.5f), AuraAccent.copy(alpha = 0.5f))
 )
-private val ProgressBrush = Brush.horizontalGradient(listOf(AuraPurple, AuraViolet))
+private val ProgressBrush = Brush.horizontalGradient(listOf(AuraAccent, AuraAccent))
 private val PlayerShape = RoundedCornerShape(18.dp)
 
 /**

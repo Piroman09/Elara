@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraMenu
 import com.piroman.elara.ui.theme.AuraError
@@ -64,8 +64,8 @@ fun TextInputDialog(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
-                    cursorColor = AuraPurple,
-                    focusedBorderColor = AuraPurple,
+                    cursorColor = AuraAccent,
+                    focusedBorderColor = AuraAccent,
                     unfocusedBorderColor = AuraTextSecondary.copy(alpha = 0.4f)
                 )
             )
@@ -74,7 +74,7 @@ fun TextInputDialog(
             TextButton(
                 onClick = { if (text.isNotBlank()) onConfirm(text) },
                 enabled = text.isNotBlank()
-            ) { Text(confirmLabel, color = AuraPurple, fontWeight = FontWeight.Bold) }
+            ) { Text(confirmLabel, color = AuraAccent, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = AuraTextSecondary) }
@@ -119,9 +119,9 @@ fun AddToPlaylistDialog(
                         .clickable { creating = true }
                         .padding(vertical = 12.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = AuraPurple)
+                    Icon(Icons.Default.Add, contentDescription = null, tint = AuraAccent)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Create new playlist", color = AuraPurple, fontWeight = FontWeight.SemiBold)
+                    Text("Create new playlist", color = AuraAccent, fontWeight = FontWeight.SemiBold)
                 }
 
                 if (playlists.isEmpty()) {

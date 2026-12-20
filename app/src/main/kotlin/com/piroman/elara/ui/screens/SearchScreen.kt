@@ -38,7 +38,7 @@ import com.piroman.elara.ui.components.TrackContextMenu
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCardStrong
 import com.piroman.elara.ui.theme.AuraField
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
@@ -108,8 +108,8 @@ fun SearchScreen(viewModel: MainViewModel) {
                     unfocusedContainerColor = AuraField,
                     focusedTextColor = AuraTextPrimary,
                     unfocusedTextColor = AuraTextPrimary,
-                    cursorColor = AuraPurple,
-                    focusedIndicatorColor = AuraPurple,
+                    cursorColor = AuraAccent,
+                    focusedIndicatorColor = AuraAccent,
                     unfocusedIndicatorColor = Color.Transparent
                 )
             )

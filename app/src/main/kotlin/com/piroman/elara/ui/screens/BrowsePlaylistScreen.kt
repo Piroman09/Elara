@@ -43,7 +43,7 @@ import com.piroman.elara.ui.components.PlayShuffleRow
 import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraPurple
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraSuccess
 
 /** Browsed editorial playlist (JioSaavn featured) — browsing only, not in the user's library. */
@@ -138,7 +138,7 @@ fun BrowsePlaylistScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     if (saved) "Saved in Library ✓" else "Save to Library",
-                                    color = if (saved) AuraSuccess else AuraPurple,
+                                    color = if (saved) AuraSuccess else AuraAccent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier
@@ -146,7 +146,7 @@ fun BrowsePlaylistScreen(
                                         .clickable(enabled = !saved) {
                                             viewModel.saveBrowsePlaylistToLibrary()
                                         }
-                                        .background(AuraPurple.copy(alpha = 0.15f))
+                                        .background(AuraAccent.copy(alpha = 0.15f))
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }

@@ -2,6 +2,8 @@
 <resources>
     <style name="Theme.AuraSonic" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@color/aura_bg</item>
+        <item name="android:navigationBarColor">@color/aura_bg</item>
         <item name="android:windowBackground">@color/aura_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
