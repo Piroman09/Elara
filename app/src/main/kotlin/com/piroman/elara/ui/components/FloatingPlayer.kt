@@ -2,8 +2,6 @@ package com.piroman.elara.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,29 +18,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
 import com.piroman.elara.data.model.Track
-import com.piroman.elara.ui.theme.AuraPlayerSurface
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAmbientRose
+import com.piroman.elara.ui.theme.AuraOutline
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import kotlinx.coroutines.flow.StateFlow
 
-private val PlayerSurface = AuraPlayerSurface
-private val PlayerBorder = Brush.horizontalGradient(
-    listOf(AuraAccent.copy(alpha = 0.5f), AuraAccent.copy(alpha = 0.5f))
-)
-private val ProgressBrush = Brush.horizontalGradient(listOf(AuraAccent, AuraAccent))
-private val PlayerShape = RoundedCornerShape(18.dp)
+private val ProgressBrush = Brush.horizontalGradient(listOf(AuraAccent, AuraAmbientRose))
 
 /**
  * The mini player docked above the navigation bar.
@@ -68,12 +60,10 @@ fun FloatingPlayer(
 
     Box(
         modifier = modifier
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
             .fillMaxWidth()
             .height(64.dp)
-            .clip(PlayerShape)
-            .background(PlayerSurface.copy(alpha = 0.95f))
-            .border(1.dp, PlayerBorder, PlayerShape)
+            .auraGlass(RoundedCornerShape(20.dp), strong = true)
             .clickable { onExpand() }
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart
@@ -95,7 +85,7 @@ fun FloatingPlayer(
                     text = currentTrack.title,
                     color = AuraTextPrimary,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -112,7 +102,7 @@ fun FloatingPlayer(
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = AuraTextPrimary
+                    tint = AuraAccent
                 )
             }
 
@@ -120,7 +110,7 @@ fun FloatingPlayer(
                 Icon(
                     imageVector = Icons.Default.SkipNext,
                     contentDescription = "Next",
-                    tint = AuraTextPrimary
+                    tint = AuraTextSecondary
                 )
             }
 
@@ -128,7 +118,7 @@ fun FloatingPlayer(
                 Icon(
                     imageVector = Icons.Default.QueueMusic,
                     contentDescription = "Queue",
-                    tint = AuraTextPrimary
+                    tint = AuraTextSecondary
                 )
             }
         }
@@ -142,7 +132,7 @@ fun FloatingPlayer(
 }
 
 /**
- * The 3 dp progress hairline.
+ * The 2 dp progress hairline.
  *
  * Split into its own composable so that reading the position only invalidates
  * this function, and so the bar itself is drawn — not laid out — as it fills:
@@ -168,8 +158,9 @@ private fun ProgressBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(3.dp)
+            .height(2.dp)
             .drawBehind {
+                drawRect(color = AuraOutline.copy(alpha = 0.6f), size = size)
                 val filled = size.width * animated.value.coerceIn(0f, 1f)
                 if (filled > 0f) {
                     drawRect(brush = ProgressBrush, size = Size(filled, size.height))

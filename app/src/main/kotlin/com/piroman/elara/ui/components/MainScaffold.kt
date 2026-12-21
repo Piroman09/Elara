@@ -10,18 +10,28 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -32,7 +42,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -51,15 +65,21 @@ import com.piroman.elara.ui.screens.WrappedScreen
 import com.piroman.elara.ui.screens.PlayerSettingsScreen
 import com.piroman.elara.ui.screens.PlaylistDetailScreen
 import com.piroman.elara.ui.screens.SearchScreen
-import com.piroman.elara.ui.theme.AuraScaffoldSurface
-import com.piroman.elara.ui.theme.AuraTextPrimary
+import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraCard
+import com.piroman.elara.ui.theme.AuraOutline
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.Motion
 
-sealed class Screen(val route: String, val label: String, val icon: @Composable () -> Unit) {
-    object Home : Screen("home", "Home", { Icon(Icons.Default.Home, contentDescription = null) })
-    object Search : Screen("search", "Search", { Icon(Icons.Default.Search, contentDescription = null) })
-    object Library : Screen("library", "Library", { Icon(Icons.Default.LibraryMusic, contentDescription = null) })
+sealed class Screen(
+    val route: String,
+    val label: String,
+    val activeIcon: ImageVector,
+    val inactiveIcon: ImageVector,
+) {
+    object Home : Screen("home", "Home", Icons.Filled.Home, Icons.Outlined.Home)
+    object Search : Screen("search", "Search", Icons.Filled.Search, Icons.Outlined.Search)
+    object Library : Screen("library", "Library", Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic)
 }
 
 /**
@@ -121,7 +141,7 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
     // recomposed the entire Scaffold — NavHost, every screen and the navigation
     // bar included — 2.5 times a second, which is the app's single biggest
     // source of jank. FloatingPlayer consumes them itself, in a leaf, so a
-    // position tick now invalidates one 3 dp progress bar and nothing else.
+    // position tick now invalidates one 2 dp progress bar and nothing else.
 
     Box(modifier = Modifier.fillMaxSize()) {
         // ── Layer 1: the shell. Always composed, so opening the full-screen
@@ -156,29 +176,50 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                             onQueue = { viewModel.setQueueOpen(true) }
                         )
                     }
-                    NavigationBar(
-                        containerColor = AuraScaffoldSurface,
-                        contentColor = MaterialTheme.colorScheme.primary
-                    ) {
-                        val navBackStackEntry by navController.currentBackStackEntryAsState()
-                        val currentDestination = navBackStackEntry?.destination
-                        // Built once per bar instead of once per item.
-                        val itemColors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = AuraTextPrimary,
-                            selectedTextColor = AuraTextPrimary,
-                            unselectedIconColor = AuraTextSecondary,
-                            unselectedTextColor = AuraTextSecondary,
-                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                    Column {
+                        Box(
+                            Modifier.fillMaxWidth().height(1.dp).background(AuraOutline)
                         )
-                        NavItems.forEach { screen ->
-                            NavigationBarItem(
-                                icon = screen.icon,
-                                label = { Text(screen.label) },
-                                selected = currentDestination?.hierarchy
-                                    ?.any { it.route == screen.route } == true,
-                                colors = itemColors,
-                                onClick = { navController.openTab(screen.route) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(AuraCard)
+                                .windowInsetsPadding(WindowInsets.navigationBars).height(64.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val navBackStackEntry by navController.currentBackStackEntryAsState()
+                            val currentDestination = navBackStackEntry?.destination
+                            // Built once per bar instead of once per item.
+                            val itemColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = AuraAccent,
+                                selectedTextColor = AuraAccent,
+                                unselectedIconColor = AuraTextSecondary,
+                                unselectedTextColor = AuraTextSecondary,
+                                indicatorColor = Color.Transparent
                             )
+                            NavItems.forEach { screen ->
+                                val selected = currentDestination?.hierarchy
+                                    ?.any { it.route == screen.route } == true
+                                NavigationBarItem(
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) screen.activeIcon else screen.inactiveIcon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            screen.label,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                    },
+                                    selected = selected,
+                                    colors = itemColors,
+                                    onClick = { navController.openTab(screen.route) },
+                                    alwaysShowLabel = true
+                                )
+                            }
                         }
                     }
                 }
