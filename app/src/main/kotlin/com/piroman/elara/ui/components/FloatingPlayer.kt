@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraAmbientRose
@@ -102,7 +103,8 @@ fun FloatingPlayer(
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = AuraAccent
+                    tint = AuraAccent,
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
