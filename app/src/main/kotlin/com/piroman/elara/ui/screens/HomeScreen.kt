@@ -81,6 +81,14 @@ private val HomeCardWidth = 136.dp
 private val HomeCardGap = 14.dp
 private val HomeCardCorner = 12.dp
 
+internal data class HomeHero(
+    val hero: MusicRepository.BrowseTile?,
+    val shelf: List<MusicRepository.BrowseTile>,
+)
+
+internal fun splitFeaturedForHero(featured: List<MusicRepository.BrowseTile>): HomeHero =
+    if (featured.isEmpty()) HomeHero(null, emptyList()) else HomeHero(featured.first(), featured.drop(1))
+
 /**
  * Press feedback for Home's tiles: the tile shrinks slightly while held.
  *
