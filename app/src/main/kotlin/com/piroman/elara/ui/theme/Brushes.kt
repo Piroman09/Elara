@@ -1,35 +1,38 @@
 package com.piroman.elara.ui.theme
 
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 
 /**
- * The three gradients used for playlist covers.
+ * Stable index into [AuraCategoryBrushes] for a category [name].
  *
- * These were spelled out as raw colour pairs in both `LibraryScreen` (the
- * pinned cards) and `PlaylistDetailScreen` (the header), so the "Liked Songs"
- * tile and the "Liked Songs" header were two independent copies of the same
- * gradient — one edit away from drifting apart. Hoisted so a playlist looks the
- * same everywhere it appears.
- *
- * Liked Songs used to run `#450EFF → #ADC0FF`, a blue that belonged to no part
- * of the app. It is now a deep violet into lavender, which keeps it distinct
- * from the generic [PlaylistBrush] while staying in the theme's hue.
+ * Deterministic per name (hash-based, floored into range) so a category keeps
+ * the same gradient across recompositions and launches. `Math.floorMod` keeps
+ * the result in `0 until paletteSize` even for negative hash codes, including
+ * empty, long, and unicode names.
  */
-val LikedSongsBrush = Brush.linearGradient(
-    listOf(Color(0xFF6D28D9), AuraAmbientLavender)
-)
+internal fun categoryGradientIndex(name: String, paletteSize: Int): Int =
+    Math.floorMod(name.hashCode(), paletteSize)
 
 /**
- * Downloads keeps its emerald on purpose: green is the download affordance
- * everywhere else in the app (the tick on a saved row, [AuraDownload]), so
- * re-tinting this tile violet would break the link between the two.
+ * The six Aura category gradients, drawn from the ambient palette.
+ *
+ * Assigned per category name via [categoryGradientIndex] so tiles are stable
+ * rather than random per recomposition.
  */
-val DownloadsBrush = Brush.linearGradient(
-    listOf(Color(0xFF0E7490), AuraDownload)
+val AuraCategoryBrushes: List<Brush> = listOf(
+    Brush.linearGradient(listOf(AuraAccent, AuraAmbientRose)),
+    Brush.linearGradient(listOf(AuraAmbientViolet, AuraAmbientSky)),
+    Brush.linearGradient(listOf(AuraAmbientMint, AuraAmbientSky)),
+    Brush.linearGradient(listOf(AuraAmbientCoral, AuraAccent)),
+    Brush.linearGradient(listOf(AuraAmbientRose, AuraAmbientLavender)),
+    Brush.linearGradient(listOf(AuraAmbientLavender, AuraAmbientViolet))
 )
 
-/** The signature gradient. Was violet → pink; now violet → light violet. */
-val PlaylistBrush = Brush.linearGradient(
-    listOf(AuraAccent, AuraAccent)
-)
+/** Liked Songs: accent coral into rose. */
+val LikedSongsBrush: Brush = Brush.linearGradient(listOf(AuraAccent, AuraAmbientRose))
+
+/** Downloads: mint into sky. */
+val DownloadsBrush: Brush = Brush.linearGradient(listOf(AuraAmbientMint, AuraAmbientSky))
+
+/** Generic playlist cover: rose into violet. */
+val PlaylistBrush: Brush = Brush.linearGradient(listOf(AuraAmbientRose, AuraAmbientViolet))

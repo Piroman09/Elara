@@ -41,7 +41,7 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.components.AddToPlaylistDialog
 import com.piroman.elara.ui.components.EqualizerBars
-import com.piroman.elara.ui.components.SectionHeading
+import com.piroman.elara.ui.components.AuraSectionHeader
 import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.components.TrackContextMenu
 import com.piroman.elara.ui.theme.AuraBg
@@ -278,7 +278,7 @@ fun HomeScreen(
             // ── Featured playlists from JioSaavn (browse content) ───────────
             if (featured.isNotEmpty()) {
                 item(key = "featured") {
-                    SectionHeading("Recommended playlists", isPlaying = isPlaying)
+                    AuraSectionHeader("Recommended playlists", isPlaying = isPlaying)
                     TileShelf(featured, viewModel, "featured", onOpenBrowse)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
@@ -287,7 +287,7 @@ fun HomeScreen(
             // ── Recently played (falls back to quick picks until history exists) ──
             if (quickPicks.isNotEmpty()) {
                 item(key = "quick-picks") {
-                    SectionHeading(if (recentlyPlayed.isEmpty()) "Quick picks" else "Recently played", isPlaying = isPlaying)
+                    AuraSectionHeader(if (recentlyPlayed.isEmpty()) "Quick picks" else "Recently played", isPlaying = isPlaying)
 
                     // A horizontal shelf, matching the rows below.
                     //
@@ -316,7 +316,7 @@ fun HomeScreen(
             // install does not show a second shelf that is a duplicate of the first.
             if (mostPlayed.isNotEmpty()) {
                 item(key = "most-played-heading") {
-                    SectionHeading("Most played", isPlaying = isPlaying)
+                    AuraSectionHeader("Most played", isPlaying = isPlaying)
                 }
 
                 item(key = "most-played-row") {
@@ -337,7 +337,7 @@ fun HomeScreen(
             if (trendingTracks.isNotEmpty()) {
                 item(key = "trending-heading") {
                     Spacer(modifier = Modifier.height(32.dp))
-                    SectionHeading("Trending Songs", isPlaying = isPlaying)
+                    AuraSectionHeader("Trending Songs", isPlaying = isPlaying)
                 }
 
                 item(key = "trending-row") {
@@ -370,14 +370,14 @@ fun HomeScreen(
             // so a tile is a search for its own name.
             item(key = "categories") {
                 Spacer(modifier = Modifier.height(32.dp))
-                SectionHeading("Browse categories")
+                AuraSectionHeader("Browse categories")
                 ChipShelf(HomeCategories, "category", onOpenCategory)
                 Spacer(modifier = Modifier.height(28.dp))
             }
 
             if (charts.isNotEmpty()) {
                 item(key = "charts") {
-                    SectionHeading("Top charts", isPlaying = isPlaying)
+                    AuraSectionHeader("Top charts", isPlaying = isPlaying)
                     TileShelf(charts, viewModel, "chart", onOpenBrowse)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
@@ -385,7 +385,7 @@ fun HomeScreen(
 
             if (newReleases.isNotEmpty()) {
                 item(key = "new-releases") {
-                    SectionHeading("New releases", isPlaying = isPlaying)
+                    AuraSectionHeader("New releases", isPlaying = isPlaying)
                     TileShelf(newReleases, viewModel, "new-release", onOpenBrowse)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
@@ -393,7 +393,7 @@ fun HomeScreen(
 
             if (throwback.isNotEmpty()) {
                 item(key = "throwback") {
-                    SectionHeading("Throwback", isPlaying = isPlaying)
+                    AuraSectionHeader("Throwback", isPlaying = isPlaying)
                     TileShelf(throwback, viewModel, "throwback", onOpenBrowse)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
@@ -403,7 +403,7 @@ fun HomeScreen(
             // to discard. Real songs with real streams — see NewReleaseRows.
             if (newSongs.isNotEmpty()) {
                 item(key = "new-songs") {
-                    SectionHeading("New songs", isPlaying = isPlaying)
+                    AuraSectionHeader("New songs", isPlaying = isPlaying)
                     TrackShelf(
                         tracks = newSongs,
                         viewModel = viewModel,
@@ -423,7 +423,7 @@ fun HomeScreen(
             // `onOpenCategory`, which sets the query and switches to the search tab.
             if (trendingSearches.isNotEmpty()) {
                 item(key = "trending-searches") {
-                    SectionHeading("Trending searches")
+                    AuraSectionHeader("Trending searches")
                     ChipShelf(trendingSearches, "search-term", onOpenCategory)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
@@ -438,7 +438,7 @@ fun HomeScreen(
             // — the ViewModel empties them, and the `isNotEmpty` guard drops the rows.
             if (youTubeTop.isNotEmpty()) {
                 item(key = "yt-top") {
-                    SectionHeading("YouTube Music top songs", isPlaying = isPlaying)
+                    AuraSectionHeader("YouTube Music top songs", isPlaying = isPlaying)
                     TrackShelf(
                         tracks = youTubeTop,
                         viewModel = viewModel,
@@ -455,7 +455,7 @@ fun HomeScreen(
 
             if (youTubeHipHop.isNotEmpty()) {
                 item(key = "yt-hip-hop") {
-                    SectionHeading("YouTube Music hip-hop", isPlaying = isPlaying)
+                    AuraSectionHeader("YouTube Music hip-hop", isPlaying = isPlaying)
                     TrackShelf(
                         tracks = youTubeHipHop,
                         viewModel = viewModel,
@@ -525,32 +525,6 @@ private fun TrackShelf(
         }
     }
 }
-
-/**
- * Home's browse categories.
- *
- * **There is no category feed behind these.** Probed live 2026-09-21:
- * `content.getBrowseCategories`, `content.getGenres`, `content.getMoods`,
- * `content.getLanguages`, `content.getRadio` and `content.getCities` all answer
- * `{"error":{"code":"INPUT_INVALID","msg":"... is not supported"}}`, so there is
- * nothing to fetch. A tile therefore runs a *search* for its own name — real
- * results and real playback, but the list of names is ours rather than the
- * service's editorial team. That is written here, at the data, because the next
- * person to touch this will otherwise assume a feed was simply missed.
- *
- * Deliberately broad queries. A narrow one ("Arijit Singh") would read as an
- * artist row and belong somewhere else.
- */
-private val HomeCategories = listOf(
-    "Romance",
-    "Party",
-    "Workout",
-    "Chill",
-    "Devotional",
-    "Hip-Hop",
-    "Retro",
-    "Sad Songs"
-)
 
 /**
  * One horizontal row of [MusicRepository.BrowseTile]s. Featured playlists,

@@ -13,12 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraContainer
+import com.piroman.elara.ui.theme.AuraTextSecondary
 
 /**
  * Placeholder shown wherever a track has no usable cover — YouTube Music rows
@@ -27,7 +28,7 @@ import com.piroman.elara.ui.theme.AuraAccent
  * deliberate "no artwork" state.
  */
 private val FallbackBrush = Brush.linearGradient(
-    listOf(AuraAccent.copy(alpha = 0.35f), AuraAccent.copy(alpha = 0.25f))
+    listOf(AuraAccentSoft, AuraContainer)
 )
 
 /**
@@ -72,7 +73,7 @@ fun TrackArtwork(
             Icon(
                 imageVector = Icons.Default.MusicNote,
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = 0.55f),
+                tint = AuraTextSecondary,
                 // Sized relative to the box either way: a fixed dp icon would be
                 // a speck in the full-screen player's 300 dp hero image and
                 // oversized in a 40 dp queue row.

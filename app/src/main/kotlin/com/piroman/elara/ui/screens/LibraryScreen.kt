@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.ImportSpotifyDialog
-import com.piroman.elara.ui.components.SectionHeading
+import com.piroman.elara.ui.components.AuraSectionHeader
 import com.piroman.elara.ui.components.TextInputDialog
 import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraCard
@@ -157,7 +157,7 @@ fun LibraryScreen(
                     // the two screens cannot drift. `bottomPadding = 0.dp`
                     // because this row's spacing already comes from the
                     // LazyColumn's own `spacedBy(12.dp)`.
-                    SectionHeading("Playlists", bottomPadding = 0.dp)
+                    AuraSectionHeader("Playlists", bottomPadding = 0.dp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { showImportSpotify = true }) {
                             Icon(
