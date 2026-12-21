@@ -12,6 +12,7 @@ import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -86,7 +87,7 @@ fun rememberArtworkColors(url: String?): ArtworkColors {
                         colors
                     }
                 }
-            }.getOrNull() ?: FallbackArtworkColors
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: FallbackArtworkColors
         }
     }.value
 }
