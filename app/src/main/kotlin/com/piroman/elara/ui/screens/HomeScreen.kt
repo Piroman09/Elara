@@ -6,8 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -17,17 +19,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -40,44 +49,39 @@ import com.piroman.elara.data.repository.MusicRepository
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.components.AddToPlaylistDialog
-import com.piroman.elara.ui.components.EqualizerBars
+import com.piroman.elara.ui.components.AuraAmbientBackground
+import com.piroman.elara.ui.components.AuraLargeTitle
+import com.piroman.elara.ui.components.AuraPillButton
 import com.piroman.elara.ui.components.AuraSectionHeader
+import com.piroman.elara.ui.components.CategoryGrid
+import com.piroman.elara.ui.components.EqualizerBars
 import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.components.TrackContextMenu
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraAmbientWarm
-import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.components.auraGlass
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraContainer
+import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraOutline
+import com.piroman.elara.ui.theme.AuraShadow
+import com.piroman.elara.ui.theme.AuraSurface
+import com.piroman.elara.ui.theme.AuraTextPrimary
+import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.AuraType
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.data.model.Track
 
 /**
- * Height of the purple glow at the top of Home, in dp.
+ * The card metrics every shelf on Home shares, in the light Aura design.
  *
- * This was a hardcoded `endY = 900f`, which is **raw pixels**, not dp — so the
- * glow faded over roughly 300 dp on a 3x phone but over the entire screen on a
- * low-density device, and then sat flat at [AuraBg] for the rest. Expressed in
- * dp and converted with the real density so it looks the same everywhere.
+ * Tiles are 140 dp ([TileShelf]) and track cards 148 dp ([HomeTrackCard]) —
+ * a little over two cards peek at 360 dp of screen width, and that third
+ * sliver is what tells the eye the row scrolls sideways. The 14 dp gap and
+ * 12 dp corner radius are shared so every shelf reads as one system.
  */
-private val HomeGlowHeight = 320.dp
-
-/**
- * The card metrics every shelf on Home shares.
- *
- * These were four separate literals (150 dp card, 150 dp artwork, 16 dp gap,
- * 10 dp radius) sprinkled across the featured row and [HomeTrackCard]. Naming
- * them is what lets the featured row and the song shelves be the *same* card
- * shape — which is the point of the redesign: the reference screen makes no
- * visual distinction between "an editorial playlist" and "a song", it is one
- * tile repeated down the page.
- *
- * [HomeCardWidth] is 136 dp rather than 150 dp so a little over two cards are
- * visible at 360 dp of screen width. That third sliver is doing real work — it
- * is what tells the eye the row scrolls sideways. At 150 dp only two fit
- * exactly and the row reads as a static grid.
- */
-private val HomeCardWidth = 136.dp
+private val HomeTileWidth = 140.dp
+private val HomeTrackCardWidth = 148.dp
 private val HomeCardGap = 14.dp
 private val HomeCardCorner = 12.dp
 
@@ -119,28 +123,38 @@ private fun Modifier.pressScale(
 }
 
 /**
- * Home's load-failure banner.
- *
- * Text-only on purpose: it appears when the app could not reach the network,
- * and an icon is decoration the situation does not need. The Retry action is
- * the point — [HomeRefreshPolicy]'s empty-state rule already re-fetches on the
- * next resume, but a user staring at the screen should not have to background
- * the app to ask again.
+ * Home's load-failure banner: a white [AuraSurface] card (16 dp radius,
+ * 1 dp [AuraOutline] hairline) with an [AuraError] icon and message, and the
+ * retry affordance as an [AuraPillButton]. It appears when the app could not
+ * reach the network — [HomeRefreshPolicy]'s empty-state rule already
+ * re-fetches on the next resume, but a user staring at the screen should not
+ * have to background the app to ask again.
  */
 @Composable
 private fun HomeErrorBanner(onRetry: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(HomeCardCorner),
-        colors = CardDefaults.cardColors(containerColor = AuraCardStrong)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = AuraSurface),
+        border = BorderStroke(1.dp, AuraOutline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Couldn't load today's picks",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.ErrorOutline,
+                    contentDescription = null,
+                    tint = AuraError,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Couldn't load today's picks",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AuraTextPrimary
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Check your connection and try again.",
@@ -148,9 +162,105 @@ private fun HomeErrorBanner(onRetry: () -> Unit) {
                 color = AuraTextSecondary
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Button(onClick = onRetry) {
-                Text("Retry")
+            AuraPillButton("Retry", onClick = onRetry)
+        }
+    }
+}
+
+/**
+ * The full-width hero at the top of Home: the first Recommended playlist,
+ * rendered 16:10 with artwork fill, a bottom scrim, eyebrow, title, subtitle
+ * and a glass play glyph. White text sits on artwork only, over the scrim.
+ *
+ * Tapping uses the same open action as that playlist's tile ([TileShelf]) —
+ * no new navigation or playback path.
+ */
+@Composable
+private fun HomeHeroCard(
+    tile: MusicRepository.BrowseTile,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 10f)
+            .shadow(
+                12.dp,
+                RoundedCornerShape(20.dp),
+                ambientColor = AuraShadow,
+                spotColor = AuraShadow
+            )
+            .clip(RoundedCornerShape(20.dp))
+            .pressScale(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                role = Role.Button,
+                onClick = onClick
+            )
+    ) {
+        TrackArtwork(
+            url = tile.image,
+            modifier = Modifier.fillMaxSize(),
+            cornerRadius = 0.dp,
+            contentDescription = tile.title
+        )
+        // Bottom scrim so the white text below stays legible over any artwork.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)) // on artwork
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 72.dp, bottom = 20.dp)
+        ) {
+            Text(
+                text = "FEATURED PLAYLIST",
+                style = AuraType.Eyebrow,
+                color = Color.White // on artwork
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = tile.title,
+                color = Color.White, // on artwork
+                fontSize = 24.sp,
+                lineHeight = 29.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (tile.subtitle.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = tile.subtitle,
+                    color = Color.White.copy(alpha = 0.85f), // on artwork
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp)
+                .size(40.dp)
+                .auraGlass(CircleShape, onArt = true),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = Color.White // on artwork
+            )
         }
     }
 }
@@ -212,14 +322,13 @@ fun HomeScreen(
         }
     }
 
-    val density = LocalDensity.current
-    val homeGradient = remember(density) {
-        Brush.verticalGradient(
-            colors = listOf(AuraAmbientWarm, AuraBg),
-            startY = 0f,
-            endY = with(density) { HomeGlowHeight.toPx() }
-        )
-    }
+    // The hero replaces the first Recommended tile; the shelf starts at the
+    // second item (see [splitFeaturedForHero]). `hero` is a local val so
+    // Kotlin smart-casts it inside the LazyColumn item lambda.
+    val heroSplit = remember(featured) { splitFeaturedForHero(featured) }
+    val hero = heroSplit.hero
+
+    val ptrState = rememberPullToRefreshState()
 
     // Every song the history holds, not the first six. `PlayHistoryManager`
     // already caps itself at MAX_ENTRIES (20), so this ceiling only ever bites
@@ -237,40 +346,74 @@ fun HomeScreen(
     // onRefresh is retryHome, not refreshHomeIfStale: a pull is an explicit
     // request, and the staleness window exists to spare *fresh* rows a fetch —
     // the opposite of what a pull is asking for.
-    PullToRefreshBox(
-        isRefreshing = isConnecting,
-        onRefresh = viewModel::retryHome,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(homeGradient)
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuraAmbientBackground(Modifier.matchParentSize())
+        PullToRefreshBox(
+            isRefreshing = isConnecting,
+            onRefresh = viewModel::retryHome,
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = ptrState,
+                    isRefreshing = isConnecting,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    containerColor = AuraSurface,
+                    color = AuraAccent
+                )
+            }
         ) {
-            item(key = "greeting") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = greeting,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+            ) {
+                item(key = "greeting") {
+                    AuraLargeTitle(
+                        title = "Home",
+                        eyebrow = greeting.uppercase(),
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isConnecting) {
+                                    CircularProgressIndicator(
+                                        Modifier.size(20.dp),
+                                        color = AuraAccent,
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(AuraAccentSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "E",
+                                        color = AuraAccentText,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                        }
                     )
-                    if (isConnecting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
+                // ── Featured hero (first Recommended playlist) ──────────────
+                if (hero != null) {
+                    item(key = "hero") {
+                        HomeHeroCard(
+                            tile = hero,
+                            onClick = {
+                                viewModel.loadBrowsePlaylist(hero)
+                                onOpenBrowse()
+                            }
                         )
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
                 }
-                Spacer(modifier = Modifier.height(24.dp))
-            }
 
             // ── Load-failure banner ──────────────────────────────────────────
             // Sits above every content row so it is the first thing the eye lands
@@ -283,11 +426,11 @@ fun HomeScreen(
                 }
             }
 
-            // ── Featured playlists from JioSaavn (browse content) ───────────
-            if (featured.isNotEmpty()) {
+            // ── Recommended playlists shelf (hero took the first tile) ──────
+            if (heroSplit.shelf.isNotEmpty()) {
                 item(key = "featured") {
                     AuraSectionHeader("Recommended playlists", isPlaying = isPlaying)
-                    TileShelf(featured, viewModel, "featured", onOpenBrowse)
+                    TileShelf(heroSplit.shelf, viewModel, "featured", onOpenBrowse)
                     Spacer(modifier = Modifier.height(28.dp))
                 }
             }
@@ -379,7 +522,7 @@ fun HomeScreen(
             item(key = "categories") {
                 Spacer(modifier = Modifier.height(32.dp))
                 AuraSectionHeader("Browse categories")
-                ChipShelf(HomeCategories, "category", onOpenCategory)
+                CategoryGrid(names = HomeCategories, onOpen = onOpenCategory)
                 Spacer(modifier = Modifier.height(28.dp))
             }
 
@@ -478,7 +621,8 @@ fun HomeScreen(
                 }
             }
 
-            item(key = "bottom-spacer") { Spacer(modifier = Modifier.height(100.dp)) }
+                item(key = "bottom-spacer") { Spacer(modifier = Modifier.height(100.dp)) }
+            }
         }
     }
 
@@ -528,7 +672,7 @@ private fun TrackShelf(
                 downloadState = downloadStates[track.id],
                 isDownloaded = track.id in downloadedIds,
                 isPlaying = isPlaying && track.id == playingTrackId,
-                accentColor = MaterialTheme.colorScheme.primary
+                accentColor = AuraAccent
             )
         }
     }
@@ -563,27 +707,31 @@ private fun TileShelf(
         ) { _, tile ->
             val tileInteraction = remember { MutableInteractionSource() }
             Column(
-                modifier = Modifier.width(HomeCardWidth),
+                modifier = Modifier.width(HomeTileWidth),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Card(
-                    onClick = {
-                        viewModel.loadBrowsePlaylist(tile)
-                        onOpen()
-                    },
+                TrackArtwork(
+                    url = tile.image,
                     modifier = Modifier
-                        .size(HomeCardWidth)
-                        .pressScale(tileInteraction),
-                    interactionSource = tileInteraction,
-                    shape = RoundedCornerShape(HomeCardCorner)
-                ) {
-                    TrackArtwork(
-                        url = tile.image,
-                        modifier = Modifier.fillMaxSize(),
-                        cornerRadius = 0.dp,
-                        contentDescription = tile.title
-                    )
-                }
+                        .size(HomeTileWidth)
+                        .shadow(
+                            6.dp,
+                            RoundedCornerShape(12.dp),
+                            ambientColor = AuraShadow,
+                            spotColor = AuraShadow
+                        )
+                        .pressScale(tileInteraction)
+                        .clickable(
+                            interactionSource = tileInteraction,
+                            role = Role.Button,
+                            onClick = {
+                                viewModel.loadBrowsePlaylist(tile)
+                                onOpen()
+                            }
+                        ),
+                    cornerRadius = 12.dp,
+                    contentDescription = tile.title
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 TileLabels(title = tile.title, subtitle = tile.subtitle)
             }
@@ -592,16 +740,12 @@ private fun TileShelf(
 }
 
 /**
- * A row of square text chips, shared by both Home chip rows — "Browse categories"
- * (a constant list) and "Trending searches" (live titles from the service) — so
- * the two cannot drift apart in size, gap or label treatment.
- *
- * A neutral card fill with the name in the accent — deliberately not a
- * violet-tinted surface. Tinting surfaces violet is the one thing the theme
- * rejects outright, and eight saturated squares in a row would be exactly that.
+ * A row of pill chips for "Trending searches" (live titles from the service):
+ * fully rounded (999 dp) on [AuraContainer], label 13 sp/600 in
+ * [AuraTextPrimary] — no accent text.
  *
  * [contentType] is a parameter rather than a constant: the rows recycle different
- * things, and one shared value would let Lazy reuse a category chip for a search chip.
+ * things, and one shared value would let Lazy reuse one row's chip for another's.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -620,26 +764,24 @@ private fun ChipShelf(
             contentType = { contentType }
         ) { (name, _) ->
             val chipInteraction = remember { MutableInteractionSource() }
-            Card(
+            Surface(
                 onClick = { onOpen(name) },
-                modifier = Modifier
-                    .size(HomeCardWidth)
-                    .pressScale(chipInteraction),
+                modifier = Modifier.pressScale(chipInteraction),
                 interactionSource = chipInteraction,
-                shape = RoundedCornerShape(HomeCardCorner),
-                colors = CardDefaults.cardColors(containerColor = AuraCardStrong)
+                shape = RoundedCornerShape(999.dp),
+                color = AuraContainer
             ) {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = name,
-                        color = AuraAccent,
-                        fontWeight = FontWeight.Bold,
+                        color = AuraTextPrimary,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -662,10 +804,10 @@ private fun ChipShelf(
 private fun TileLabels(title: String, subtitle: String) {
     Text(
         text = title,
-        color = Color.White,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        maxLines = 1,
+        color = AuraTextPrimary,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
@@ -682,8 +824,8 @@ private fun TileLabels(title: String, subtitle: String) {
 }
 
 /**
- * The [HomeCardWidth] artwork card used by every horizontal shelf on Home —
- * "Recently played", "Most played" and "Trending Songs".
+ * The [HomeTrackCardWidth] artwork card used by every horizontal track shelf
+ * on Home — "Recently played", "Most played" and "Trending Songs".
  *
  * Deliberately one composable, not two: the shelves are the same object at
  * different data, and a second copy is how they drift apart. It used to be
@@ -693,8 +835,6 @@ private fun TileLabels(title: String, subtitle: String) {
  *
  * The labels are centred and sit *outside* the artwork box, matching the
  * reference layout: the artwork is the card, and the text is a caption under it.
- * `HomeCardWidth` / `HomeCardGap` / `HomeCardCorner` are shared with the
- * featured row so all four shelves are the same tile.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -722,13 +862,20 @@ fun HomeTrackCard(
     )
 
     Column(
-        modifier = Modifier.width(HomeCardWidth),
+        modifier = Modifier.width(HomeTrackCardWidth),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box {
-            Card(
+            Box(
                 modifier = Modifier
-                    .size(HomeCardWidth)
+                    .size(HomeTrackCardWidth)
+                    .shadow(
+                        6.dp,
+                        RoundedCornerShape(12.dp),
+                        ambientColor = AuraShadow,
+                        spotColor = AuraShadow
+                    )
+                    .clip(RoundedCornerShape(12.dp))
                     .pressScale(interactionSource)
                     .combinedClickable(
                         interactionSource = interactionSource,
@@ -742,20 +889,19 @@ fun HomeTrackCard(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuOpen.value = true
                         }
-                    ),
-                shape = RoundedCornerShape(HomeCardCorner)
+                    )
             ) {
                 TrackArtwork(
                     url = track.albumArt,
                     modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 0.dp,
+                    cornerRadius = 12.dp,
                     contentDescription = track.title
                 )
 
-                // The same status, stated where the artwork is: a translucent
-                // fill plus a mini equalizer, exactly the language a music app
-                // is expected to speak. Fades with the border, so the card
-                // never flashes between states.
+                // The same status, stated where the artwork is: a bottom scrim
+                // plus a mini equalizer, exactly the language a music app is
+                // expected to speak. Fades with the border, so the card never
+                // flashes between states.
                 AnimatedContent(
                     targetState = isPlaying,
                     transitionSpec = {
@@ -767,12 +913,19 @@ fun HomeTrackCard(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.35f))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color.Black.copy(alpha = 0.45f) // on artwork
+                                        )
+                                    )
+                                )
                         ) {
                             EqualizerBars(
                                 playing = true,
                                 barColor = accentColor,
-                                maxBarHeight = 16.dp,
+                                maxBarHeight = 14.dp,
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(8.dp)
@@ -782,8 +935,8 @@ fun HomeTrackCard(
                 }
             }
 
-            // Raised outline around the artwork — the card is dark glass, so a
-            // border must sit above the fill to read against the artwork.
+            // Raised outline around the artwork — a border must sit above the
+            // fill to read against the artwork.
             Box(
                 Modifier
                     .matchParentSize()
