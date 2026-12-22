@@ -5,14 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -20,27 +21,32 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.ui.MainViewModel
+import com.piroman.elara.ui.components.AuraAmbientBackground
+import com.piroman.elara.ui.components.AuraLargeTitle
+import com.piroman.elara.ui.components.AuraRow
 import com.piroman.elara.ui.components.ImportSpotifyDialog
 import com.piroman.elara.ui.components.AuraSectionHeader
 import com.piroman.elara.ui.components.TextInputDialog
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCard
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraDownload
+import com.piroman.elara.ui.components.auraGlass
+import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraAmbientCoral
+import com.piroman.elara.ui.theme.AuraAmbientViolet
+import com.piroman.elara.ui.theme.AuraShadow
 import com.piroman.elara.ui.theme.DownloadsBrush
 import com.piroman.elara.ui.theme.LikedSongsBrush
 import com.piroman.elara.ui.theme.PlaylistBrush
 import com.piroman.elara.ui.theme.SpotifyBrand
 import com.piroman.elara.ui.theme.AuraTextSecondary
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     viewModel: MainViewModel,
@@ -58,218 +64,214 @@ fun LibraryScreen(
     var showImportSpotify by remember { mutableStateOf(false) }
     var showSourceSettings by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AuraBg)
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Your Library",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            IconButton(onClick = { showSourceSettings = true }) {
-                Icon(
-                    Icons.Default.Settings,
-                    contentDescription = "Music source settings",
-                    tint = Color.White
-                )
-            }
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Wrapped entry: sits above the lifetime stats row because its data is
-        // the freshest slice of the same story — this month vs. all time.
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(AuraAccent.copy(alpha = 0.25f), AuraCard)
-                    )
-                )
-                .clickable(onClick = onOpenWrapped)
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(AuraAccent.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Whatshot,
-                    contentDescription = null,
-                    tint = AuraAccent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Elara Wrapped",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "Your month in music",
-                    color = AuraTextSecondary,
-                    fontSize = 12.sp
-                )
-            }
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = AuraTextSecondary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        // The lifetime stats snapshot card that used to sit here was removed
-        // by request — Wrapped (above) now carries the numbers story. The
-        // lifetime totals still live on the ListeningStatsScreen route; the
-        // `onOpenStats` entry point is kept so that screen can be re-wired
-        // elsewhere without touching the scaffold again.
-        Spacer(modifier = Modifier.height(20.dp))
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // ── Playlists header ────────────────────────────────────────
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Was a hand-written `Color.White / 18.sp / Bold` copy of
-                    // Home's private heading. Now the one shared component, so
-                    // the two screens cannot drift. `bottomPadding = 0.dp`
-                    // because this row's spacing already comes from the
-                    // LazyColumn's own `spacedBy(12.dp)`.
-                    AuraSectionHeader("Playlists", bottomPadding = 0.dp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { showImportSpotify = true }) {
-                            Icon(
-                                Icons.Default.Download,
-                                contentDescription = null,
-                                tint = SpotifyBrand,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Import", color = SpotifyBrand, fontWeight = FontWeight.Bold)
-                        }
-                        TextButton(onClick = { showCreatePlaylist = true }) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = null,
-                                tint = AuraAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("New", color = AuraAccent, fontWeight = FontWeight.Bold)
-                        }
+            AuraLargeTitle(
+                "Library",
+                modifier = Modifier.padding(top = 12.dp),
+                trailing = {
+                    IconButton({ showSourceSettings = true }) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "Music source settings",
+                            tint = AuraTextSecondary
+                        )
                     }
                 }
-            }
+            )
 
-            // ── Pinned: Liked Songs & Downloads ─────────────────────────
-            item {
-                SpecialPlaylistCard(
-                    icon = Icons.Default.Favorite,
-                    brush = LikedSongsBrush,
-                    title = "Liked Songs",
-                    subtitle = "${likedTracks.size} songs",
-                    onClick = { onOpenPlaylist("liked") }
-                )
-            }
-            item {
-                SpecialPlaylistCard(
-                    icon = Icons.Default.DownloadDone,
-                    brush = DownloadsBrush,
-                    title = "Downloads",
-                    // Exactly the label the Downloads screen prints in its own
-                    // header, so the card and the screen it opens cannot disagree
-                    // about how much is saved.
-                    subtitle = summaryLabel(downloadedTracks.size, downloadedBytes),
-                    onClick = onOpenDownloads
-                )
-            }
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // ── User playlists ──────────────────────────────────────────
-            if (playlists.isEmpty()) {
-                item {
-                    Text(
-                        "Create playlists to organise your music.",
-                        color = AuraTextSecondary,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            // Wrapped entry: sits above the lifetime stats row because its data is
+            // the freshest slice of the same story — this month vs. all time.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .shadow(
+                        12.dp,
+                        RoundedCornerShape(20.dp),
+                        ambientColor = AuraShadow,
+                        spotColor = AuraShadow
+                    )
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(listOf(AuraAmbientViolet, AuraAmbientCoral))
+                    )
+                    .clickable(onClick = onOpenWrapped)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .auraGlass(CircleShape, onArt = true),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Whatshot,
+                        contentDescription = null,
+                        tint = Color.White, // on artwork
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-            } else {
-                items(
-                    items = playlists,
-                    key = { it.id },
-                    contentType = { "playlist" }
-                ) { playlist ->
-                    Card(
-                        onClick = { onOpenPlaylist(playlist.id) },
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Elara Wrapped",
+                        color = Color.White, // on artwork
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Your month in music",
+                        color = Color.White.copy(alpha = 0.85f), // on artwork
+                        fontSize = 13.sp
+                    )
+                }
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.8f), // on artwork
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // The lifetime stats snapshot card that used to sit here was removed
+            // by request — Wrapped (above) now carries the numbers story. The
+            // lifetime totals still live on the ListeningStatsScreen route; the
+            // `onOpenStats` entry point is kept so that screen can be re-wired
+            // elsewhere without touching the scaffold again.
+            Spacer(modifier = Modifier.height(20.dp))
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // ── Playlists header ────────────────────────────────────────
+                item {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = AuraCard
-                        )
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(PlaylistBrush),
-                                contentAlignment = Alignment.Center
-                            ) {
+                        // `bottomPadding = 0.dp` because this row's spacing
+                        // already comes from the LazyColumn's `spacedBy(12.dp)`.
+                        AuraSectionHeader("Playlists", bottomPadding = 0.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { showImportSpotify = true }) {
                                 Icon(
-                                    Icons.Default.QueueMusic,
+                                    Icons.Default.Download,
                                     contentDescription = null,
-                                    tint = Color.White
+                                    tint = SpotifyBrand,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Import",
+                                    color = SpotifyBrand,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    playlist.name,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                            TextButton(onClick = { showCreatePlaylist = true }) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = null,
+                                    tint = AuraAccentText,
+                                    modifier = Modifier.size(18.dp)
                                 )
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    "${playlist.tracks.size} songs",
-                                    color = AuraTextSecondary,
-                                    fontSize = 12.sp
+                                    "New",
+                                    color = AuraAccentText,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
-                            Icon(
-                                Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = AuraTextSecondary
-                            )
                         }
                     }
                 }
-            }
 
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+                // ── Pinned: Liked Songs & Downloads ─────────────────────────
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SpecialPlaylistCard(
+                            icon = Icons.Default.Favorite,
+                            brush = LikedSongsBrush,
+                            title = "Liked Songs",
+                            subtitle = "${likedTracks.size} songs",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onOpenPlaylist("liked") }
+                        )
+                        SpecialPlaylistCard(
+                            icon = Icons.Default.DownloadDone,
+                            brush = DownloadsBrush,
+                            title = "Downloads",
+                            // Exactly the label the Downloads screen prints in its own
+                            // header, so the card and the screen it opens cannot disagree
+                            // about how much is saved.
+                            subtitle = summaryLabel(downloadedTracks.size, downloadedBytes),
+                            modifier = Modifier.weight(1f),
+                            onClick = onOpenDownloads
+                        )
+                    }
+                }
+
+                // ── User playlists ──────────────────────────────────────────
+                if (playlists.isEmpty()) {
+                    item {
+                        Text(
+                            "Create playlists to organise your music.",
+                            color = AuraTextSecondary,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                        )
+                    }
+                } else {
+                    items(
+                        items = playlists,
+                        key = { it.id },
+                        contentType = { "playlist" }
+                    ) { playlist ->
+                        AuraRow(
+                            title = playlist.name,
+                            subtitle = "${playlist.tracks.size} songs",
+                            showDivider = true,
+                            trailing = {
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = AuraTextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            leading = {
+                                Box(
+                                    Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PlaylistBrush),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.QueueMusic,
+                                        contentDescription = null,
+                                        tint = Color.White, // on artwork
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            },
+                            onClick = { onOpenPlaylist(playlist.id) }
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(80.dp)) }
+            }
         }
     }
 
@@ -309,39 +311,57 @@ fun LibraryScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SpecialPlaylistCard(
     icon: ImageVector,
     brush: Brush,
     title: String,
     subtitle: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AuraCard)
+    Column(
+        modifier = modifier
+            .aspectRatio(1.05f)
+            .shadow(
+                12.dp,
+                RoundedCornerShape(20.dp),
+                ambientColor = AuraShadow,
+                spotColor = AuraShadow
+            )
+            .clip(RoundedCornerShape(20.dp))
+            .background(brush)
+            .clickable(onClick = onClick)
+            .padding(14.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(10.dp)
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .auraGlass(CircleShape, onArt = true),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(brush),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = Color.White)
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(subtitle, color = AuraTextSecondary, fontSize = 12.sp)
-            }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = AuraTextSecondary)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = Color.White, // on artwork
+                modifier = Modifier.size(28.dp)
+            )
         }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            title,
+            color = Color.White, // on artwork
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            subtitle,
+            color = Color.White.copy(alpha = 0.7f), // on artwork
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
