@@ -1,30 +1,19 @@
 package com.piroman.elara.ui.screens
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.download.DownloadManager
@@ -33,17 +22,18 @@ import com.piroman.elara.data.source.SourceSetting
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.AddToPlaylistDialog
-import com.piroman.elara.ui.components.TrackArtwork
+import com.piroman.elara.ui.components.AuraAmbientBackground
+import com.piroman.elara.ui.components.AuraLargeTitle
+import com.piroman.elara.ui.components.AuraRow
+import com.piroman.elara.ui.components.AuraSearchField
+import com.piroman.elara.ui.components.AuraSectionHeader
+import com.piroman.elara.ui.components.CategoryGrid
 import com.piroman.elara.ui.components.TrackContextMenu
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraField
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraContainer
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraTextTertiary
-
-private val SearchFieldShape = RoundedCornerShape(14.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,125 +67,146 @@ fun SearchScreen(viewModel: MainViewModel) {
     // key does not degrade gracefully, it crashes the list. See LazyKeys.
     val resultsKeyed = remember(results) { LazyKeys.withOccurrence(results) { it.id } }
 
-    Column(modifier = Modifier.fillMaxSize().background(AuraBg).padding(16.dp)) {
-        Text(
-            text = "Search",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = AuraTextPrimary,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextField(
-                value = query,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(SearchFieldShape),
-                placeholder = { Text("What do you want to listen to?", color = AuraTextSecondary) },
-                leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = AuraTextSecondary)
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                singleLine = true,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = AuraCardStrong,
-                    unfocusedContainerColor = AuraField,
-                    focusedTextColor = AuraTextPrimary,
-                    unfocusedTextColor = AuraTextPrimary,
-                    cursorColor = AuraAccent,
-                    focusedIndicatorColor = AuraAccent,
-                    unfocusedIndicatorColor = Color.Transparent
-                )
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+            AuraLargeTitle(
+                "Search",
+                modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
             )
 
-            if (isConnecting) {
-                Spacer(modifier = Modifier.width(8.dp))
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = AuraTextPrimary,
-                    strokeWidth = 2.dp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // ── Recent searches ────────────────────────────────────────────
-        // Shown only while the field is empty, so the chips never compete with
-        // results for space. Tapping one re-runs the search by setting the query
-        // — the same path typing takes, debounce included.
-        if (query.isEmpty() && searchHistory.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Recent searches",
-                    color = AuraTextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                AuraSearchField(
+                    value = query,
+                    onValueChange = { viewModel.setSearchQuery(it) },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "What do you want to listen to?",
+                    height = 48.dp,
+                    onSearch = { focusManager.clearFocus() }
                 )
-                TextButton(onClick = { viewModel.clearSearchHistory() }) {
-                    Text("Clear", color = AuraTextTertiary, fontSize = 13.sp)
-                }
-            }
 
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(
-                    items = searchHistory,
-                    // Query strings are unique by construction — `recordSearch`
-                    // de-duplicates case-insensitively before storing — so the
-                    // text itself is a safe key here.
-                    key = { it },
-                    contentType = { "search-history" }
-                ) { term ->
-                    AssistChip(
-                        onClick = { viewModel.setSearchQuery(term) },
-                        label = { Text(term, color = AuraTextPrimary, fontSize = 13.sp) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.History,
-                                contentDescription = null,
-                                tint = AuraTextSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                if (isConnecting) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = AuraAccent,
+                        strokeWidth = 2.dp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+            // ── Recent searches / browse categories (empty query) ──────
+            // Shown only while the field is empty, so the chips never compete with
+            // results for space. Tapping one re-runs the search by setting the query
+            // — the same path typing takes, debounce included.
+            if (query.isEmpty()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
+                ) {
+                    if (searchHistory.isNotEmpty()) {
+                        item(key = "recent-searches-header") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Recent searches",
+                                    color = AuraTextSecondary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                TextButton(onClick = { viewModel.clearSearchHistory() }) {
+                                    Text("Clear", color = AuraAccentText, fontSize = 13.sp)
+                                }
+                            }
+                        }
 
-        if (results.isEmpty() && query.isNotEmpty() && !isConnecting) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No results found. Try another search.", color = AuraTextSecondary)
-            }
-        }
+                        item(key = "recent-searches") {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(
+                                    items = searchHistory,
+                                    // Query strings are unique by construction — `recordSearch`
+                                    // de-duplicates case-insensitively before storing — so the
+                                    // text itself is a safe key here.
+                                    key = { it },
+                                    contentType = { "search-history" }
+                                ) { term ->
+                                    AssistChip(
+                                        onClick = { viewModel.setSearchQuery(term) },
+                                        shape = RoundedCornerShape(999.dp),
+                                        border = null,
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = AuraContainer,
+                                            labelColor = AuraTextPrimary,
+                                            leadingIconContentColor = AuraTextSecondary
+                                        ),
+                                        label = {
+                                            Text(
+                                                term,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.History,
+                                                null,
+                                                Modifier.size(16.dp)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(
-                items = resultsKeyed,
-                key = { it.second },
-                contentType = { "track" }
-            ) { item ->
-                val track = item.first
-                SearchTrackItem(
-                    track = track,
-                    onClick = { viewModel.playTrack(track, results) },
-                    viewModel = viewModel,
-                    onAddToPlaylist = { addPlaylistTrack = track },
-                    showSource = sourceSetting == SourceSetting.AUTO,
-                    downloadState = downloadStates[track.id],
-                    isDownloaded = track.id in downloadedIds
-                )
+                    item(key = "browse-categories-header") {
+                        AuraSectionHeader("Browse categories", bottomPadding = 0.dp)
+                    }
+
+                    item(key = "browse-categories") {
+                        CategoryGrid(
+                            names = HomeCategories,
+                            onOpen = { term -> viewModel.setSearchQuery(term) }
+                        )
+                    }
+                }
+            } else {
+                if (results.isEmpty() && !isConnecting) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "No results found. Try another search.",
+                            color = AuraTextSecondary,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    items(
+                        items = resultsKeyed,
+                        key = { it.second },
+                        contentType = { "track" }
+                    ) { item ->
+                        val track = item.first
+                        SearchTrackItem(
+                            track = track,
+                            onClick = { viewModel.playTrack(track, results) },
+                            viewModel = viewModel,
+                            onAddToPlaylist = { addPlaylistTrack = track },
+                            showSource = sourceSetting == SourceSetting.AUTO,
+                            downloadState = downloadStates[track.id],
+                            isDownloaded = track.id in downloadedIds
+                        )
+                    }
+                }
             }
         }
     }
@@ -219,7 +230,6 @@ fun SearchScreen(viewModel: MainViewModel) {
  * download list to answer "is this one downloaded?" (O(rows × downloads)). The
  * caller now resolves both once.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SearchTrackItem(
     track: Track,
@@ -233,63 +243,28 @@ fun SearchTrackItem(
 ) {
     val menuOpen = remember { mutableStateOf(false) }
 
-    Card(
-        // Long-press is the shortcut this row was missing. The overflow button
-        // stays as well: long-press alone is undiscoverable, so removing the
-        // button would strand anyone who never thinks to hold a row down.
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                // The clickable `Card` overload this replaced passed
-                // Role.Button. `combinedClickable` does not, so it is restored
-                // here or screen readers announce the row as an unlabelled tap
-                // target rather than a button.
-                role = Role.Button,
-                onClick = onClick,
-                onLongClick = { menuOpen.value = true }
-            ),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-    ) {
-        Row(
-            modifier = Modifier.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TrackArtwork(
-                url = track.albumArt,
-                size = 60.dp,
-                cornerRadius = 8.dp
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    color = AuraTextPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = track.artist,
-                    color = AuraTextSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (showSource) {
-                    Text(
-                        text = track.source.label,
-                        color = AuraTextTertiary,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-
+    // Long-press is the shortcut this row was missing. The overflow button
+    // stays as well: long-press alone is undiscoverable, so removing the
+    // button would strand anyone who never thinks to hold a row down.
+    // AuraRow wires long-press through combinedClickable(role = Role.Button).
+    AuraRow(
+        title = track.title,
+        subtitle = track.artist,
+        extraLine = if (showSource) track.source.label else null,
+        artworkUrl = track.albumArt,
+        artworkSize = 44.dp,
+        artworkCornerRadius = 8.dp,
+        showDivider = true,
+        onClick = onClick,
+        onLongClick = { menuOpen.value = true },
+        trailing = {
             Box {
                 IconButton(onClick = { menuOpen.value = true }) {
                     Icon(
                         Icons.Default.MoreVert,
                         contentDescription = "More options",
-                        tint = AuraTextPrimary
+                        tint = AuraTextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 TrackContextMenu(
@@ -303,6 +278,7 @@ fun SearchTrackItem(
                     isDownloaded = isDownloaded
                 )
             }
-        }
-    }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
 }
