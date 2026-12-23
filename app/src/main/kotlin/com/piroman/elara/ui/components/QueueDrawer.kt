@@ -4,10 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,19 +28,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,11 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,23 +66,25 @@ import com.piroman.elara.data.model.Track
 import com.piroman.elara.playback.RepeatMode
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraCardSubtle
-import com.piroman.elara.ui.theme.AuraContainer
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentText
 import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraOutline
+import com.piroman.elara.ui.theme.AuraShadow
+import com.piroman.elara.ui.theme.AuraSurface
+import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.AuraTextTertiary
+import com.piroman.elara.ui.theme.AuraType
 import com.piroman.elara.ui.theme.Motion
 import kotlin.math.roundToInt
 
-private val RowHeight = 60.dp
+private val RowHeight = 52.dp
 private val RowSpacing = 8.dp
 private val RowStep = RowHeight + RowSpacing
-private val CardColor = AuraContainer
 
 /**
- * Slide-over queue panel: what's playing, what's next (drag to reorder), and
+ * Bottom-sheet queue panel: what's playing, what's next (drag to reorder), and
  * suggestions. The queue list and the suggestions share one LazyColumn so both
  * actually get laid out — two fillMaxSize lists inside a Column collapse the
  * second one to zero height.
@@ -102,7 +107,6 @@ fun QueueDrawer(
     val nowPlaying = queue.getOrNull(queueIndex) ?: currentTrack
     val upcomingStart = if (queueIndex >= 0) queueIndex + 1 else 0
     val upcoming = queue.drop(upcomingStart)
-    val upcomingSeconds = upcoming.sumOf { it.duration }
     val stepPx = with(LocalDensity.current) { RowStep.toPx() }
 
     // Stable per-item keys, so reordering can actually animate.
@@ -121,7 +125,7 @@ fun QueueDrawer(
 
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.CenterEnd
+        contentAlignment = Alignment.BottomCenter
     ) {
         AnimatedVisibility(
             visible = isOpen,
@@ -131,7 +135,7 @@ fun QueueDrawer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.3f)) // on artwork
                     .clickable { onDismiss() }
             )
         }
@@ -141,57 +145,50 @@ fun QueueDrawer(
         // clocks and the panel arrived after its own fade had finished.
         AnimatedVisibility(
             visible = isOpen,
-            enter = slideInHorizontally(
-                animationSpec = tween(Motion.Expressive, easing = Motion.Decelerate)
-            ) { it } + fadeIn(tween(Motion.Standard, easing = Motion.Decelerate)),
-            exit = slideOutHorizontally(
-                animationSpec = tween(Motion.Standard, easing = Motion.Accelerate)
-            ) { it } + fadeOut(tween(Motion.Quick, easing = Motion.Accelerate))
+            enter = slideInVertically(animationSpec = tween(220, easing = Motion.Decelerate)) { it } +
+                fadeIn(tween(220, easing = Motion.Decelerate)),
+            exit = slideOutVertically(animationSpec = tween(220, easing = Motion.Accelerate)) { it } +
+                fadeOut(tween(220, easing = Motion.Accelerate))
         ) {
-            Surface(
+            val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .fillMaxHeight(0.88f)
-                    .width(320.dp)
-                    .padding(12.dp),
-                color = AuraBg.copy(alpha = 0.98f),
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 12.dp
+                    .shadow(18.dp, sheetShape, ambientColor = AuraShadow, spotColor = AuraShadow)
+                    .clip(sheetShape)
+                    .background(AuraSurface.copy(alpha = 0.97f))
+                    .border(1.dp, AuraOutline, sheetShape)
             ) {
                 Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    // Drag handle (visual only — no swipe gesture).
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .padding(top = 8.dp, bottom = 4.dp)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(AuraOutline)
+                    )
                     // ── Header ────────────────────────────────────────────
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.QueueMusic,
-                                contentDescription = null,
-                                tint = AuraAccent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "Queue",
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = if (upcoming.isEmpty()) {
-                                        "Nothing up next"
-                                    } else {
-                                        "${upcoming.size} songs · ${formatTotal(upcomingSeconds)}"
-                                    },
-                                    color = AuraTextSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
+                        Text(
+                            text = "Up next",
+                            color = AuraTextPrimary,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = AuraTextSecondary
+                            )
                         }
                     }
 
@@ -227,7 +224,12 @@ fun QueueDrawer(
                         }
                         if (upcoming.isNotEmpty()) {
                             TextButton(onClick = { viewModel.clearQueue() }) {
-                                Text("Clear upcoming", color = AuraError, fontSize = 12.sp)
+                                Text(
+                                    "Clear upcoming",
+                                    color = AuraError,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
@@ -269,6 +271,7 @@ fun QueueDrawer(
                                     track = track,
                                     position = i + 1,
                                     isDragging = isDragging,
+                                    isCurrent = absoluteIndex == queueIndex,
                                     modifier = Modifier
                                         // Rows slide to their new slot on drop
                                         // and on removal instead of jumping.
@@ -349,31 +352,34 @@ fun QueueDrawer(
 private fun SectionLabel(text: String, accent: Boolean = false) {
     Text(
         text = text.uppercase(),
-        color = if (accent) AuraAccent else Color.White.copy(alpha = 0.55f),
+        color = if (accent) AuraAccentText else AuraTextSecondary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
+        letterSpacing = 1.2.sp,
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
     )
 }
 
 @Composable
 private fun NowPlayingCard(track: Track) {
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(AuraCardStrong)
-            .padding(10.dp),
+            .heightIn(min = 60.dp)
+            .clip(shape)
+            .background(AuraSurface)
+            .border(1.dp, AuraOutline, shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TrackArtwork(url = track.albumArt, size = 40.dp, cornerRadius = 8.dp)
+        TrackArtwork(url = track.albumArt, size = 52.dp, cornerRadius = 10.dp)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.title,
-                color = Color.White,
-                fontSize = 14.sp,
+                color = AuraTextPrimary,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -388,23 +394,40 @@ private fun NowPlayingCard(track: Track) {
         }
         Text(
             text = formatClock(track.duration),
-            color = AuraTextSecondary,
-            fontSize = 11.sp
+            style = AuraType.Duration.copy(color = AuraTextTertiary),
+            maxLines = 1
         )
     }
 }
 
 @Composable
 private fun EmptyRow() {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(RowHeight)
-            .clip(RoundedCornerShape(12.dp))
-            .background(AuraCardSubtle),
-        contentAlignment = Alignment.Center
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Nothing up next", color = AuraTextSecondary, fontSize = 13.sp)
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+            contentDescription = null,
+            tint = AuraTextTertiary,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Nothing up next",
+            color = AuraTextPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Songs you add to the queue will show up here.",
+            color = AuraTextSecondary,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -413,6 +436,7 @@ private fun QueueTrackRow(
     track: Track,
     position: Int,
     isDragging: Boolean,
+    isCurrent: Boolean = false,
     modifier: Modifier = Modifier,
     onPlay: () -> Unit,
     onPlayNext: () -> Unit,
@@ -422,15 +446,25 @@ private fun QueueTrackRow(
         modifier = modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .clip(RoundedCornerShape(12.dp))
-            .background(CardColor.copy(alpha = if (isDragging) 0.95f else 0.6f))
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Accent bar marks the current row.
+        if (isCurrent) {
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(AuraAccent)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+
         Icon(
             imageVector = Icons.Default.DragHandle,
             contentDescription = "Drag to reorder",
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = AuraTextTertiary,
             modifier = Modifier.size(18.dp)
         )
 
@@ -450,27 +484,33 @@ private fun QueueTrackRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = track.title,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = if (isCurrent) AuraAccent else AuraTextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "$position · ${track.artist}",
                     color = AuraTextSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
+        Text(
+            text = formatClock(track.duration),
+            style = AuraType.Duration.copy(color = AuraTextTertiary),
+            maxLines = 1
+        )
+
         IconButton(onClick = onPlayNext, modifier = Modifier.size(32.dp)) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,
                 contentDescription = "Move to top",
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = AuraTextSecondary,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -478,7 +518,7 @@ private fun QueueTrackRow(
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = "Remove from queue",
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = AuraTextSecondary,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -495,8 +535,6 @@ private fun SimilarTrackRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .clip(RoundedCornerShape(12.dp))
-            .background(CardColor.copy(alpha = 0.35f))
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -505,16 +543,16 @@ private fun SimilarTrackRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.title,
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
+                color = AuraTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = track.artist,
                 color = AuraTextSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -523,7 +561,7 @@ private fun SimilarTrackRow(
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Play next",
-                tint = AuraAccent,
+                tint = AuraTextSecondary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -531,7 +569,7 @@ private fun SimilarTrackRow(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = "Add to queue",
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = AuraTextSecondary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -544,11 +582,4 @@ private fun formatClock(totalSeconds: Int): String {
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
     return "$minutes:${if (seconds < 10) "0" else ""}$seconds"
-}
-
-/** "1h 12m" / "48m" style duration for a list. */
-private fun formatTotal(totalSeconds: Int): String {
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
