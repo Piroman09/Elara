@@ -44,7 +44,10 @@ import com.piroman.elara.ui.theme.Motion
  * with [Role.Button] and [onLongClick] is wired through `combinedClickable`;
  * when [onClick] is null there is no clickable modifier and [onLongClick] is
  * ignored. Callers that supply their own artwork via [leading] get the same
- * title/subtitle metrics.
+ * title/subtitle metrics, plus the same 12 dp gap after the leading art that
+ * the [artworkUrl] branch gets. Callers using [showDivider] with a custom
+ * [leading] should pass [leadingSize] (the width of that art) so the hairline
+ * starts at the text instead of at the row edge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -61,6 +64,7 @@ fun AuraRow(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    leadingSize: Dp? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -94,7 +98,10 @@ fun AuraRow(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            leading?.invoke()
+            if (leading != null) {
+                leading.invoke()
+                Spacer(modifier = Modifier.width(12.dp))
+            }
             if (artworkUrl != null) {
                 TrackArtwork(
                     url = artworkUrl,
@@ -136,10 +143,13 @@ fun AuraRow(
             trailing?.invoke()
         }
         if (showDivider) {
+            val dividerStart = when {
+                artworkUrl != null -> artworkSize + 12.dp
+                leading != null -> (leadingSize ?: 0.dp) + 12.dp
+                else -> 0.dp
+            }
             HorizontalDivider(
-                modifier = Modifier.padding(
-                    start = if (artworkUrl != null) artworkSize + 12.dp else 0.dp
-                ),
+                modifier = Modifier.padding(start = dividerStart),
                 thickness = 1.dp,
                 color = AuraOutline
             )

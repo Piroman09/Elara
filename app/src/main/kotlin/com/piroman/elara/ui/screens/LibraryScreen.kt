@@ -127,12 +127,16 @@ fun LibraryScreen(
                         text = "Elara Wrapped",
                         color = Color.White, // on artwork
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Your month in music",
                         color = Color.White.copy(alpha = 0.85f), // on artwork
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(
@@ -265,6 +269,7 @@ fun LibraryScreen(
                                     )
                                 }
                             },
+                            leadingSize = 52.dp,
                             onClick = { onOpenPlaylist(playlist.id) }
                         )
                     }
