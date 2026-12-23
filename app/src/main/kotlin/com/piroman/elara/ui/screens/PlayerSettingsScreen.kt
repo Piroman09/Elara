@@ -4,6 +4,7 @@ import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,17 +16,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Speed
 import com.piroman.elara.data.model.SpeedMode
@@ -51,21 +54,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraContainer
+import com.piroman.elara.ui.components.AuraAmbientBackground
+import com.piroman.elara.ui.components.AuraLargeTitle
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraOnAccent
+import com.piroman.elara.ui.theme.AuraOutline
+import com.piroman.elara.ui.theme.AuraSurface
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
 
 /**
- * Player Settings screen matching the glass-card design from the reference.
+ * Player Settings screen: grouped white cards on the light Aura canvas.
  *
  * Sections: PLAYBACK (autoplay, smart shuffle, fade out, equalizer) and
  * NETWORK (data saver).
- * Each card has rounded corners, a dark tinted background, and rows with an
- * icon pill, title, description and a control.
+ * Each card has rounded corners and a 1 dp outline, and rows carry an
+ * icon circle, title, description and a control.
  */
 @Composable
 fun PlayerSettingsScreen(
@@ -79,205 +86,204 @@ fun PlayerSettingsScreen(
     val dataSaver by viewModel.dataSaverEnabled.collectAsState()
     val speedMode by viewModel.speedMode.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AuraBg)
-    ) {
-        // Top bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
                     Icon(
-                        Icons.Filled.ArrowBack,
+                        Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.White
+                        tint = AuraTextPrimary
                     )
+                }
             }
-            Text(
-                text = "Player Settings",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-        }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp)
-        ) {
-            item { SectionHeader("PLAYBACK") }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)
+            ) {
+                item {
+                    AuraLargeTitle(
+                        "Player settings",
+                        modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+                    )
+                }
 
-            item {
-                SettingsCard {
-                    // Segmented control rather than three switches: the modes
-                    // are mutually exclusive states of one thing, and a switch
-                    // grid would invite impossible combinations.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconPill(Icons.Default.Speed)
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Speed",
-                                color = AuraTextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Slowed drops pitch, Nightcore lifts it.",
-                                color = AuraTextSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SpeedMode.entries.forEach { mode ->
-                            val selected = mode == speedMode
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (selected) AuraAccent.copy(alpha = 0.2f)
-                                        else AuraCardStrong
-                                    )
-                                    .clickable { viewModel.setSpeedMode(mode) }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
+                item { SectionHeader("PLAYBACK") }
+
+                item {
+                    SettingsCard {
+                        // Segmented control rather than three switches: the modes
+                        // are mutually exclusive states of one thing, and a switch
+                        // grid would invite impossible combinations.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconPill(Icons.Default.Speed)
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = mode.label,
-                                    color = if (selected) AuraAccent else AuraTextSecondary,
+                                    text = "Speed",
+                                    color = AuraTextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Slowed drops pitch, Nightcore lifts it.",
+                                    color = AuraTextSecondary,
                                     fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                    lineHeight = 16.sp
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
-
-            item {
-                SettingsCard {
-                    ToggleRow(
-                        icon = Icons.Default.PlaylistAdd,
-                        title = "Auto Play",
-                        description = "Enqueue similar songs when the queue ends.",
-                        checked = autoplay,
-                        onCheckedChange = { viewModel.setAutoplay(it) }
-                    )
-
-                    DividerLine()
-
-                    ToggleRow(
-                        icon = Icons.Default.Shuffle,
-                        title = "Smart Shuffle",
-                        description = "Prioritise similar songs when shuffling.",
-                        checked = smartShuffle,
-                        onCheckedChange = { viewModel.setSmartShuffle(it) }
-                    )
-
-                    DividerLine()
-
-                    SliderRow(
-                        icon = Icons.Default.Timeline,
-                        title = "Fade Out",
-                        description = if (crossfade == 0) "Off" else "${crossfade}s fade at the end of a track",
-                        value = crossfade.toFloat(),
-                        valueRange = 0f..12f,
-                        steps = 5, // 2s increments: 0,2,4,6,8,10,12
-                        onValueChange = { viewModel.setCrossfade(it.toInt()) },
-                        valueLabel = if (crossfade == 0) "Off" else "${crossfade}s"
-                    )
-
-                    DividerLine()
-
-                    ChevronRow(
-                        icon = Icons.Default.GraphicEq,
-                        title = "Equalizer",
-                        description = "System audio effects panel.",
-                        onClick = {
-                            val intent = Intent(
-                                AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL
-                            ).apply {
-                                // Without the session id the panel opens unscoped —
-                                // and on some devices shows nothing at all — so
-                                // point it at our own playback.
-                                val session = viewModel.audioSessionId
-                                if (session > 0) {
-                                    putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SpeedMode.entries.forEach { mode ->
+                                val selected = mode == speedMode
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (selected) AuraAccent else Color.Transparent
+                                        )
+                                        .clickable { viewModel.setSpeedMode(mode) }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = mode.label,
+                                        color = if (selected) AuraOnAccent else AuraTextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                    )
                                 }
-                                putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                                putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                            }
-                            runCatching {
-                                context.startActivity(intent)
-                            }.onFailure {
-                                Toast.makeText(
-                                    context,
-                                    "No equalizer available on this device",
-                                    Toast.LENGTH_SHORT
-                                ).show()
                             }
                         }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+
+                item {
+                    SettingsCard {
+                        ToggleRow(
+                            icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                            title = "Auto Play",
+                            description = "Enqueue similar songs when the queue ends.",
+                            checked = autoplay,
+                            onCheckedChange = { viewModel.setAutoplay(it) }
+                        )
+
+                        DividerLine()
+
+                        ToggleRow(
+                            icon = Icons.Default.Shuffle,
+                            title = "Smart Shuffle",
+                            description = "Prioritise similar songs when shuffling.",
+                            checked = smartShuffle,
+                            onCheckedChange = { viewModel.setSmartShuffle(it) }
+                        )
+
+                        DividerLine()
+
+                        SliderRow(
+                            icon = Icons.Default.Timeline,
+                            title = "Fade Out",
+                            description = if (crossfade == 0) "Off" else "${crossfade}s fade at the end of a track",
+                            value = crossfade.toFloat(),
+                            valueRange = 0f..12f,
+                            steps = 5, // 2s increments: 0,2,4,6,8,10,12
+                            onValueChange = { viewModel.setCrossfade(it.toInt()) },
+                            valueLabel = if (crossfade == 0) "Off" else "${crossfade}s"
+                        )
+
+                        DividerLine()
+
+                        ChevronRow(
+                            icon = Icons.Default.GraphicEq,
+                            title = "Equalizer",
+                            description = "System audio effects panel.",
+                            onClick = {
+                                val intent = Intent(
+                                    AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL
+                                ).apply {
+                                    // Without the session id the panel opens unscoped —
+                                    // and on some devices shows nothing at all — so
+                                    // point it at our own playback.
+                                    val session = viewModel.audioSessionId
+                                    if (session > 0) {
+                                        putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
+                                    }
+                                    putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+                                    putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                                }
+                                runCatching {
+                                    context.startActivity(intent)
+                                }.onFailure {
+                                    Toast.makeText(
+                                        context,
+                                        "No equalizer available on this device",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(24.dp)) }
+
+                item { SectionHeader("NETWORK") }
+
+                item {
+                    SettingsCard {
+                        ToggleRow(
+                            icon = Icons.Default.NetworkCheck,
+                            title = "Data Saver",
+                            description = "Avoid background network use for autoplay and batch downloads.",
+                            checked = dataSaver,
+                            onCheckedChange = { viewModel.setDataSaver(it) }
+                        )
+                    }
+                }
+
+                // Which build is actually installed. This app is sideloaded, so
+                // there is no store to tell you — and a fix that "isn't there" is
+                // far more often a stale APK than a broken fix. The *presence* of
+                // this line is itself the answer: builds before 2026-09-18 have no
+                // footer at all, so if you cannot see it, you are running an old
+                // build.
+                item { Spacer(modifier = Modifier.height(28.dp)) }
+
+                // The maker's mark: the only footer line, deliberately tiny so it
+                // reads as a quiet signature rather than a feature of the screen.
+                item {
+                    Text(
+                        text = "made with ❤️ by piroman",
+                        color = AuraTextTertiary,
+                        fontSize = 10.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp)
                     )
                 }
-            }
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-
-            item { SectionHeader("NETWORK") }
-
-            item {
-                SettingsCard {
-                    ToggleRow(
-                        icon = Icons.Default.NetworkCheck,
-                        title = "Data Saver",
-                        description = "Avoid background network use for autoplay and batch downloads.",
-                        checked = dataSaver,
-                        onCheckedChange = { viewModel.setDataSaver(it) }
-                    )
-                }
-            }
-
-            // Which build is actually installed. This app is sideloaded, so
-            // there is no store to tell you — and a fix that "isn't there" is
-            // far more often a stale APK than a broken fix. The *presence* of
-            // this line is itself the answer: builds before 2026-09-18 have no
-            // footer at all, so if you cannot see it, you are running an old
-            // build.
-            item { Spacer(modifier = Modifier.height(28.dp)) }
-
-            // The maker's mark: the only footer line, deliberately tiny so it
-            // reads as a quiet signature rather than a feature of the screen.
-            item {
-                Text(
-                    text = "made with ❤️ by piroman",
-                    color = AuraTextTertiary,
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp)
-                )
             }
         }
     }
@@ -286,11 +292,11 @@ fun PlayerSettingsScreen(
 @Composable
 private fun SectionHeader(text: String) {
     Text(
-        text = text,
-        color = AuraTextTertiary,
-        fontSize = 12.sp,
+        text = text.uppercase(),
+        color = AuraTextSecondary,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
+        letterSpacing = 1.2.sp,
         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
     )
 }
@@ -301,8 +307,8 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(AuraContainer)
-            .padding(vertical = 8.dp),
+            .background(AuraSurface)
+            .border(1.dp, AuraOutline, RoundedCornerShape(16.dp)),
         content = content
     )
 }
@@ -312,15 +318,15 @@ private fun IconPill(icon: ImageVector) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(AuraAccent.copy(alpha = 0.15f)),
+            .clip(CircleShape)
+            .background(AuraAccentSoft),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AuraAccent,
-            modifier = Modifier.size(22.dp)
+            tint = AuraAccentText,
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -336,8 +342,9 @@ private fun ToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconPill(icon)
@@ -360,10 +367,12 @@ private fun ToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = AuraAccent,
-                checkedTrackColor = AuraAccent.copy(alpha = 0.5f),
+                checkedThumbColor = AuraSurface,
+                checkedTrackColor = AuraAccent,
+                checkedBorderColor = AuraAccent,
                 uncheckedThumbColor = AuraTextSecondary,
-                uncheckedTrackColor = AuraCardStrong
+                uncheckedTrackColor = AuraAccentSoft,
+                uncheckedBorderColor = AuraOutline
             )
         )
     }
@@ -426,7 +435,7 @@ private fun SliderRow(
             colors = SliderDefaults.colors(
                 thumbColor = AuraAccent,
                 activeTrackColor = AuraAccent,
-                inactiveTrackColor = AuraCardStrong
+                inactiveTrackColor = AuraAccentSoft
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -465,8 +474,9 @@ private fun ChevronRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconPill(icon)
@@ -501,6 +511,6 @@ private fun DividerLine() {
             .fillMaxWidth()
             .padding(start = 70.dp)
             .height(1.dp)
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(AuraOutline)
     )
 }
