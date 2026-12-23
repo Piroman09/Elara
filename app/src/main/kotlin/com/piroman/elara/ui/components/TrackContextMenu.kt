@@ -1,14 +1,14 @@
 package com.piroman.elara.ui.components
 
 import android.widget.Toast
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -63,126 +63,153 @@ fun TrackContextMenu(
     isDownloaded: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        modifier = modifier.background(AuraMenu)
+        modifier = modifier,
+        containerColor = AuraMenu
     ) {
-        if (onAddToPlaylist != null) {
+        TrackContextMenuItems(
+            track = track,
+            viewModel = viewModel,
+            onAddToPlaylist = onAddToPlaylist,
+            onRemoveFromPlaylist = onRemoveFromPlaylist,
+            downloadState = downloadState,
+            isDownloaded = isDownloaded,
+            onDismiss = onDismiss
+        )
+    }
+}
+
+/**
+ * The menu items used by [TrackContextMenu], extracted so the full-screen
+ * player's own overflow menu can show the same actions below its sleep-timer
+ * and settings entries without duplicating them.
+ */
+@Composable
+fun ColumnScope.TrackContextMenuItems(
+    track: Track,
+    viewModel: MainViewModel,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
+    downloadState: DownloadManager.State? = null,
+    isDownloaded: Boolean = false,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+
+    if (onAddToPlaylist != null) {
+        DropdownMenuItem(
+            text = { Text("Add to playlist", color = AuraTextPrimary) },
+            leadingIcon = {
+                Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, tint = AuraTextPrimary)
+            },
+            onClick = {
+                onDismiss()
+                onAddToPlaylist()
+            }
+        )
+    }
+
+    DropdownMenuItem(
+        text = { Text("Add to queue", color = AuraTextPrimary) },
+        leadingIcon = {
+            Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = AuraTextPrimary)
+        },
+        onClick = {
+            onDismiss()
+            // `addToQueue` reports whether it had to start playback because
+            // nothing was playing. Saying "Added to queue" in that case would
+            // be a lie — the song is playing right now, not waiting.
+            val startedPlaying = viewModel.addToQueue(track)
+            Toast.makeText(
+                context,
+                if (startedPlaying) "Playing now" else "Added to queue",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    )
+
+    DropdownMenuItem(
+        text = { Text("Share", color = AuraTextPrimary) },
+        leadingIcon = {
+            Icon(Icons.Default.Share, contentDescription = null, tint = AuraTextPrimary)
+        },
+        onClick = {
+            onDismiss()
+            viewModel.shareTrack(track)
+        }
+    )
+
+    when {
+        downloadState is DownloadManager.State.Downloading -> {
             DropdownMenuItem(
-                text = { Text("Add to playlist", color = AuraTextPrimary) },
+                text = { Text("Downloading…", color = AuraTextSecondary) },
                 leadingIcon = {
-                    Icon(Icons.Default.PlaylistAdd, contentDescription = null, tint = AuraTextPrimary)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = AuraTextPrimary
+                    )
+                },
+                // Deliberately inert: there is nothing to cancel yet, and
+                // dismissing would only hide the progress it exists to show.
+                onClick = {}
+            )
+        }
+
+        isDownloaded -> {
+            DropdownMenuItem(
+                text = { Text("Remove download", color = AuraTextPrimary) },
+                leadingIcon = {
+                    // AuraDownload is the downloads emerald; AuraSuccess is the
+                    // Spotify-import green and means something else entirely.
+                    Icon(Icons.Default.DownloadDone, contentDescription = null, tint = AuraDownload)
                 },
                 onClick = {
                     onDismiss()
-                    onAddToPlaylist()
+                    viewModel.deleteDownload(track.id)
                 }
             )
         }
 
-        DropdownMenuItem(
-            text = { Text("Add to queue", color = AuraTextPrimary) },
-            leadingIcon = {
-                Icon(Icons.Default.QueueMusic, contentDescription = null, tint = AuraTextPrimary)
-            },
-            onClick = {
-                onDismiss()
-                // `addToQueue` reports whether it had to start playback because
-                // nothing was playing. Saying "Added to queue" in that case would
-                // be a lie — the song is playing right now, not waiting.
-                val startedPlaying = viewModel.addToQueue(track)
-                Toast.makeText(
-                    context,
-                    if (startedPlaying) "Playing now" else "Added to queue",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        )
-
-        DropdownMenuItem(
-            text = { Text("Share", color = AuraTextPrimary) },
-            leadingIcon = {
-                Icon(Icons.Default.Share, contentDescription = null, tint = AuraTextPrimary)
-            },
-            onClick = {
-                onDismiss()
-                viewModel.shareTrack(track)
-            }
-        )
-
-        when {
-            downloadState is DownloadManager.State.Downloading -> {
-                DropdownMenuItem(
-                    text = { Text("Downloading…", color = AuraTextSecondary) },
-                    leadingIcon = {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = AuraTextPrimary
-                        )
-                    },
-                    // Deliberately inert: there is nothing to cancel yet, and
-                    // dismissing would only hide the progress it exists to show.
-                    onClick = {}
-                )
-            }
-
-            isDownloaded -> {
-                DropdownMenuItem(
-                    text = { Text("Remove download", color = AuraTextPrimary) },
-                    leadingIcon = {
-                        // AuraDownload is the downloads emerald; AuraSuccess is the
-                        // Spotify-import green and means something else entirely.
-                        Icon(Icons.Default.DownloadDone, contentDescription = null, tint = AuraDownload)
-                    },
-                    onClick = {
-                        onDismiss()
-                        viewModel.deleteDownload(track.id)
-                    }
-                )
-            }
-
-            downloadState is DownloadManager.State.Error -> {
-                DropdownMenuItem(
-                    text = { Text("Download failed — retry", color = AuraError) },
-                    leadingIcon = {
-                        Icon(Icons.Default.Download, contentDescription = null, tint = AuraError)
-                    },
-                    onClick = {
-                        onDismiss()
-                        viewModel.downloadTrack(track)
-                    }
-                )
-            }
-
-            else -> {
-                DropdownMenuItem(
-                    text = { Text("Download", color = AuraTextPrimary) },
-                    leadingIcon = {
-                        Icon(Icons.Default.Download, contentDescription = null, tint = AuraTextPrimary)
-                    },
-                    onClick = {
-                        onDismiss()
-                        viewModel.downloadTrack(track)
-                    }
-                )
-            }
-        }
-
-        if (onRemoveFromPlaylist != null) {
+        downloadState is DownloadManager.State.Error -> {
             DropdownMenuItem(
-                text = { Text("Remove from playlist", color = AuraError) },
+                text = { Text("Download failed — retry", color = AuraError) },
                 leadingIcon = {
-                    Icon(Icons.Default.Close, contentDescription = null, tint = AuraError)
+                    Icon(Icons.Default.Download, contentDescription = null, tint = AuraError)
                 },
                 onClick = {
                     onDismiss()
-                    onRemoveFromPlaylist()
+                    viewModel.downloadTrack(track)
                 }
             )
         }
+
+        else -> {
+            DropdownMenuItem(
+                text = { Text("Download", color = AuraTextPrimary) },
+                leadingIcon = {
+                    Icon(Icons.Default.Download, contentDescription = null, tint = AuraTextPrimary)
+                },
+                onClick = {
+                    onDismiss()
+                    viewModel.downloadTrack(track)
+                }
+            )
+        }
+    }
+
+    if (onRemoveFromPlaylist != null) {
+        DropdownMenuItem(
+            text = { Text("Remove from playlist", color = AuraError) },
+            leadingIcon = {
+                Icon(Icons.Default.Close, contentDescription = null, tint = AuraError)
+            },
+            onClick = {
+                onDismiss()
+                onRemoveFromPlaylist()
+            }
+        )
     }
 }

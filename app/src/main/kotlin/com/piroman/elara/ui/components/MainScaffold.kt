@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -340,9 +339,7 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
         // now instant and coming back lands you exactly where you were.
         AnimatedVisibility(
             visible = isPlayerExpanded,
-            enter = slideInVertically(
-                animationSpec = tween(Motion.Expressive, easing = Motion.Decelerate)
-            ) { it } + fadeIn(tween(Motion.Standard, easing = Motion.Decelerate)),
+            enter = fadeIn(tween(200)),
             exit = slideOutVertically(
                 animationSpec = tween(Motion.Standard, easing = Motion.Accelerate)
             ) { it } + fadeOut(tween(Motion.Quick, easing = Motion.Accelerate))

@@ -1,39 +1,52 @@
 package com.piroman.elara.ui.components
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,38 +56,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.piroman.elara.ui.LazyKeys
-import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraCardStrong
-import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.Motion
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import com.piroman.elara.playback.RepeatMode as PlaybackRepeatMode
+import com.piroman.elara.ui.LazyKeys
+import com.piroman.elara.ui.MainViewModel
+import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraBg
+import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraMenu
+import com.piroman.elara.ui.theme.AuraShadow
+import com.piroman.elara.ui.theme.AuraTextPrimary
+import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.AuraType
+import com.piroman.elara.ui.theme.Motion
+import com.piroman.elara.ui.theme.rememberArtworkColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FullScreenPlayer(
     viewModel: MainViewModel,
@@ -83,6 +96,8 @@ fun FullScreenPlayer(
 ) {
     val track by viewModel.currentTrack.collectAsState()
     val isPlaying by viewModel.isPlaying.collectAsState()
+    val isShuffle by viewModel.isShuffle.collectAsState()
+    val repeatMode by viewModel.repeatMode.collectAsState()
     val lyrics by viewModel.currentLyrics.collectAsState()
     val lyricsLoading by viewModel.isLyricsLoading.collectAsState()
     val playbackError by viewModel.playbackError.collectAsState()
@@ -94,8 +109,6 @@ fun FullScreenPlayer(
     val positionState = viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
     val isQueueOpen by viewModel.isQueueOpen.collectAsState()
-    val queue by viewModel.queue.collectAsState()
-    val queueIndex by viewModel.queueIndex.collectAsState()
 
     // Collected rather than read via `viewModel.isLiked(track)`: that helper reads
     // `_likedTracks.value` once and does **not** subscribe this composable to the
@@ -104,26 +117,11 @@ fun FullScreenPlayer(
     // state (it changes only when the user taps), so collecting it here is cheap.
     val likedTracks by viewModel.likedTracks.collectAsState()
 
-    // Upcoming tracks for the preview row.
-    val upcoming = remember(queue, queueIndex) {
-        if (queueIndex < 0 || queueIndex >= queue.lastIndex) emptyList()
-        else queue.subList(queueIndex + 1, (queueIndex + 4).coerceAtMost(queue.size))
-    }
-
-    // Lazy keys for the preview row: identity **plus an occurrence suffix**,
-    // never the bare id — the same rule as QueueDrawer, and for the same reason.
-    //
-    // This slice is taken straight out of the queue, and the queue deliberately
-    // allows the same song to appear more than once: `playNextInQueue` inserts at
-    // `queueIndex + 1` with no de-duplication, so tapping "Play next" on a song
-    // that is already one of the next few tracks puts two entries with the same
-    // id inside this three-item window. Duplicate keys crash a lazy list outright.
-    val upcomingKeyed = remember(upcoming) { LazyKeys.withOccurrence(upcoming) { it.id } }
-
     // Same rule as `positionState` above, for the same reason: the sleep timer
-    // ticks once a second while it runs, so it is handed to a leaf as a State
-    // rather than unwrapped with `by` here. Unwrapping would re-compose the whole
-    // player — artwork, lyrics, controls, queue drawer — every second.
+    // ticks once a second while it runs, so it is handed to the overflow menu as
+    // a State rather than unwrapped with `by` here. Unwrapping would re-compose
+    // the whole player — artwork, lyrics, controls, queue drawer — every second.
+    // It is read inside the menu content lambda below instead.
     val sleepTimerState = viewModel.sleepTimerRemainingMs.collectAsState()
 
     var showLyrics by remember { mutableStateOf(false) }
@@ -132,7 +130,19 @@ fun FullScreenPlayer(
     val downloadStates by viewModel.downloadStates.collectAsState()
     val downloadedEntries by viewModel.downloadedTracks.collectAsState()
 
-    if (track == null) return
+    val activeTrack = track ?: return
+
+    val artworkColors = rememberArtworkColors(activeTrack.albumArt)
+    PlayerSystemBars(background = artworkColors.bottom)
+
+    // Pane entrance: a gentle scale-in on first composition only.
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val paneScale by animateFloatAsState(
+        if (entered) 1f else 0.96f,
+        tween(240, easing = Motion.StandardEasing),
+        label = "paneEnter"
+    )
 
     // The player is an overlay, not a navigation destination, so the system
     // back gesture would otherwise pop the screen *behind* it and leave the
@@ -144,10 +154,6 @@ fun FullScreenPlayer(
     // last-registered *enabled* handler ever receives the event.
     BackHandler(enabled = isQueueOpen) { viewModel.setQueueOpen(false) }
     BackHandler(enabled = !isQueueOpen) { onDismiss() }
-
-    val accent = runCatching {
-        Color(android.graphics.Color.parseColor(track!!.accentColor ?: "#8B5CF6"))
-    }.getOrDefault(AuraAccent)
 
     // Derived, not remembered-on-position. `derivedStateOf` recomputes lazily
     // and — the important part — only notifies when the *computed value*
@@ -168,16 +174,25 @@ fun FullScreenPlayer(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    // Blended against AuraBg instead of left translucent: the
-                    // full-screen player is now overlaid on the live UI rather
-                    // than swapped in, so a 50 %-alpha top stop would let the
-                    // list underneath show through it.
-                    colors = listOf(accent.copy(alpha = 0.5f).compositeOver(AuraBg), AuraBg)
+                    listOf(artworkColors.top, artworkColors.accent, artworkColors.bottom)
                 )
             )
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
+        // Scrim over the artwork gradient so the white player chrome stays
+        // legible over bright covers. First child: content sits above it.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Transparent, // on artwork
+                        Color.Black.copy(alpha = 0.55f) // on artwork
+                    )
+                )
+            )
+        )
+
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -187,57 +202,112 @@ fun FullScreenPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Collapse", tint = Color.White)
-                }
-                // `weight(1f)` rather than padding a centred label clear of the
-                // buttons: the right side now carries two of them, so symmetric
-                // insets would leave the album name only ~120 dp on a 360 dp
-                // phone. Taking the leftover space gives it ~168 dp and costs
-                // only a 24 dp offset from true centre.
-                Text(
-                    text = track!!.album,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
-                SleepTimerButton(
-                    remaining = sleepTimerState,
-                    onSelect = { viewModel.setSleepTimer(it) }
-                )
-                IconButton(onClick = { viewModel.setQueueOpen(true) }) {
                     Icon(
-                        imageVector = Icons.Default.QueueMusic,
-                        contentDescription = "Queue",
-                        tint = Color.White
+                        Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Collapse",
+                        tint = Color.White, // on artwork
+                        modifier = Modifier.size(24.dp)
                     )
                 }
-                IconButton(onClick = onSettings) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Player settings",
-                        tint = Color.White
-                    )
+                if (activeTrack.album.isNotBlank()) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "FROM ALBUM",
+                            style = AuraType.Eyebrow,
+                            color = Color.White.copy(alpha = 0.7f), // on artwork
+                            maxLines = 1
+                        )
+                        Text(
+                            text = activeTrack.album,
+                            color = Color.White, // on artwork
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
                 // A dropdown anchors to its parent, so it gets its own Box around
                 // the button. As a direct child of the full-width row it opened
                 // at the far left edge rather than under the button.
                 Box {
                     IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = Color.White)
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "More options",
+                            tint = Color.White, // on artwork
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
-                    TrackContextMenu(
+                    DropdownMenu(
                         expanded = showMoreMenu,
-                        onDismiss = { showMoreMenu = false },
-                        track = track!!,
-                        viewModel = viewModel,
-                        onAddToPlaylist = { showAddToPlaylist = true },
-                        downloadState = downloadStates[track!!.id],
-                        isDownloaded = downloadedEntries.any { it.track.id == track!!.id }
-                    )
+                        onDismissRequest = { showMoreMenu = false },
+                        containerColor = AuraMenu
+                    ) {
+                        // Read only here, inside the menu content, so the
+                        // once-a-second sleep-timer tick re-composes the open
+                        // menu alone and not the whole player.
+                        val remaining = sleepTimerState.value
+                        Text(
+                            text = "SLEEP TIMER",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                            color = AuraTextSecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        FlowRow(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SleepTimerOptions.forEach { minutes ->
+                                val isSelected = if (minutes == null) {
+                                    remaining == null
+                                } else {
+                                    remaining != null &&
+                                        remaining > (minutes - 1) * 60_000L &&
+                                        remaining <= minutes * 60_000L
+                                }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        viewModel.setSleepTimer(minutes)
+                                        showMoreMenu = false
+                                    },
+                                    label = {
+                                        Text(minutes?.let { "$it min" } ?: "Off")
+                                    }
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text("Player settings", color = AuraTextPrimary) },
+                            onClick = {
+                                showMoreMenu = false
+                                onSettings()
+                            }
+                        )
+                        HorizontalDivider()
+                        TrackContextMenuItems(
+                            track = activeTrack,
+                            viewModel = viewModel,
+                            onAddToPlaylist = {
+                                showMoreMenu = false
+                                showAddToPlaylist = true
+                            },
+                            downloadState = downloadStates[activeTrack.id],
+                            isDownloaded = downloadedEntries.any { it.track.id == activeTrack.id },
+                            onDismiss = { showMoreMenu = false }
+                        )
+                    }
                 }
             }
 
@@ -245,27 +315,47 @@ fun FullScreenPlayer(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Cross-faded rather than swapped instantly. Both panes are the
-            // same size (a full-width square), and that is what makes this
-            // clean — a cross-fade between children of different sizes
-            // re-lays-out mid-transition and reads as a jump, not a fade.
-            Crossfade(
-                targetState = showLyrics,
-                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
-                label = "playerPane"
-            ) { lyricsMode ->
-                if (lyricsMode) {
-                    LyricsPane(
-                        lyrics = lyrics,
-                        activeLineState = activeLineState,
-                        isLoading = lyricsLoading
-                    )
-                } else {
-                    TrackArtwork(
-                        url = track!!.albumArt,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                        cornerRadius = 28.dp
-                    )
+            // Cross-faded rather than swapped instantly. Both panes fill the
+            // same square, and that is what makes this clean — a cross-fade
+            // between children of different sizes re-lays-out mid-transition
+            // and reads as a jump, not a fade.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.78f)
+                    .aspectRatio(1f)
+                    .graphicsLayer {
+                        scaleX = paneScale
+                        scaleY = paneScale
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Crossfade(
+                    targetState = showLyrics,
+                    animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                    label = "playerPane"
+                ) { lyricsMode ->
+                    if (lyricsMode) {
+                        LyricsPane(
+                            lyrics = lyrics,
+                            activeLineState = activeLineState,
+                            isLoading = lyricsLoading,
+                            modifier = Modifier.fillMaxSize()
+                                .auraGlass(RoundedCornerShape(20.dp), onArt = true)
+                                .padding(16.dp)
+                        )
+                    } else {
+                        TrackArtwork(
+                            url = activeTrack.albumArt,
+                            modifier = Modifier.fillMaxSize()
+                                .shadow(
+                                    18.dp,
+                                    RoundedCornerShape(20.dp),
+                                    ambientColor = AuraShadow,
+                                    spotColor = AuraShadow
+                                ),
+                            cornerRadius = 20.dp
+                        )
+                    }
                 }
             }
 
@@ -279,7 +369,7 @@ fun FullScreenPlayer(
             LiveSpectrumBars(
                 tapper = viewModel.spectrumTapper,
                 isPlaying = isPlaying,
-                accentColor = accent,
+                accentColor = Color.White, // on artwork
                 reducedMotion = reducedMotion,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -288,24 +378,37 @@ fun FullScreenPlayer(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Track title and artist
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = track!!.title, 
-                    color = Color.White, 
-                    fontSize = 24.sp, 
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = track!!.artist, 
-                    color = AuraTextSecondary, 
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = activeTrack.title,
+                        style = AuraType.PlayerTitle,
+                        color = Color.White, // on artwork
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = activeTrack.artist,
+                        color = Color.White.copy(alpha = 0.8f), // on artwork
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                val liked = likedTracks.any { it.id == activeTrack.id }
+                IconButton(onClick = { viewModel.toggleLikeTrack(activeTrack) }) {
+                    Icon(
+                        imageVector = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = if (liked) "Unlike" else "Like",
+                        tint = if (liked) AuraAccent else Color.White.copy(alpha = 0.8f), // on artwork
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -333,82 +436,97 @@ fun FullScreenPlayer(
                 )
             }
 
-            // Up Next preview
-            if (upcoming.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Up next",
-                    color = AuraTextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .auraGlass(RoundedCornerShape(24.dp), onArt = true)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items(upcomingKeyed, key = { it.second }) { item ->
-                        // `queueTrack`, not `track`: the outer `track` is the song
-                        // playing right now, and shadowing it made the same name mean
-                        // two different things a few lines apart.
-                        val queueTrack = item.first
-                        UpNextChip(
-                            track = queueTrack,
-                            onClick = { viewModel.playTrack(queueTrack, queue) }
+                    IconButton(onClick = { viewModel.toggleShuffle() }) {
+                        Icon(
+                            Icons.Default.Shuffle,
+                            contentDescription = "Shuffle",
+                            tint = if (isShuffle) Color.White else Color.White.copy(alpha = 0.55f), // on artwork
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = { viewModel.previous() }) {
+                        Icon(
+                            Icons.Default.SkipPrevious,
+                            contentDescription = "Previous",
+                            tint = Color.White, // on artwork
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                    FloatingActionButton(
+                        onClick = { viewModel.togglePlay() },
+                        containerColor = Color.White, // on artwork
+                        contentColor = AuraTextPrimary,
+                        shape = CircleShape,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = AuraTextPrimary,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    IconButton(onClick = { viewModel.next() }) {
+                        Icon(
+                            Icons.Default.SkipNext,
+                            contentDescription = "Next",
+                            tint = Color.White, // on artwork
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                    IconButton(onClick = { viewModel.cycleRepeat() }) {
+                        Icon(
+                            imageVector = if (repeatMode == PlaybackRepeatMode.ONE) {
+                                Icons.Default.RepeatOne
+                            } else {
+                                Icons.Default.Repeat
+                            },
+                            contentDescription = "Repeat",
+                            tint = if (repeatMode != PlaybackRepeatMode.OFF) Color.White else Color.White.copy(alpha = 0.55f), // on artwork
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val liked = likedTracks.any { it.id == track!!.id }
-                IconButton(onClick = { viewModel.toggleLikeTrack(track!!) }) {
-                    Icon(
-                        imageVector = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (liked) "Unlike" else "Like",
-                        tint = if (liked) Color.Red else Color.White
-                    )
-                }
-                IconButton(onClick = { viewModel.previous() }) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(48.dp))
-                }
-
-                // Pixel Material 3 Squircle Play/Pause FAB
-                FloatingActionButton(
-                    onClick = { viewModel.togglePlay() },
-                    containerColor = AuraAccent,
-                    contentColor = Color.Black,
-                    shape = RoundedCornerShape(26.dp),
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(34.dp),
-                        tint = Color.Black
-                    )
-                }
-
-                IconButton(onClick = { viewModel.next() }) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(48.dp))
-                }
                 IconButton(onClick = { showLyrics = !showLyrics }) {
                     Icon(
                         imageVector = Icons.Default.Lyrics,
                         contentDescription = "Lyrics",
-                        tint = if (showLyrics) AuraAccent else Color.White
+                        tint = if (showLyrics) AuraAccent else Color.White, // on artwork
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = { viewModel.setQueueOpen(true) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = "Queue",
+                        tint = Color.White, // on artwork
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         // Rendered *inside* the player's layer. The shell owns its own copy, but
@@ -427,74 +545,51 @@ fun FullScreenPlayer(
     if (showAddToPlaylist) {
         AddToPlaylistDialog(
             viewModel = viewModel,
-            track = track!!,
+            track = activeTrack,
             onDismiss = { showAddToPlaylist = false }
         )
+    }
+}
+
+/**
+ * Paints the system bars with the player's artwork colour (dark icons off)
+ * while the player is open, and restores the light Aura bars on dispose.
+ * Mirrors the pattern in `ui/theme/Theme.kt`.
+ */
+@Composable
+private fun PlayerSystemBars(background: Color) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            window.statusBarColor = background.toArgb()
+            window.navigationBarColor = background.toArgb()
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+        }
+        DisposableEffect(Unit) {
+            onDispose {
+                val window = (view.context as Activity).window
+                window.statusBarColor = AuraBg.toArgb()
+                window.navigationBarColor = AuraBg.toArgb()
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = true
+            }
+        }
     }
 }
 
 /** Minute choices offered by the sleep timer. `null` is the "off" entry. */
 private val SleepTimerOptions = listOf<Int?>(null, 5, 15, 30, 45, 60)
 
-/**
- * Sleep-timer control. Owns the only read of [remaining], so the once-a-second
- * countdown re-composes this button and nothing else.
- *
- * [onSelect] receives minutes, or null to cancel.
- */
-@Composable
-private fun SleepTimerButton(
-    remaining: State<Long?>,
-    onSelect: (Int?) -> Unit
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val ms = remaining.value
-    val active = ms != null
-
-    Box {
-        IconButton(onClick = { menuOpen = true }) {
-            Icon(
-                imageVector = Icons.Default.Bedtime,
-                contentDescription = if (active) {
-                    "Sleep timer, ${formatTime(ms!!)} remaining"
-                } else {
-                    "Sleep timer"
-                },
-                tint = if (active) AuraAccent else Color.White
-            )
-        }
-
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            SleepTimerOptions.forEach { minutes ->
-                // The active duration is shown by tint rather than a checkmark,
-                // so "Off" still reads correctly when nothing is running.
-                val isCurrent = if (minutes == null) {
-                    !active
-                } else {
-                    active && ms!! > (minutes - 1) * 60_000L
-                }
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = minutes?.let { "$it minutes" } ?: "Off",
-                            color = if (isCurrent) AuraAccent else AuraTextPrimary
-                        )
-                    },
-                    onClick = {
-                        onSelect(minutes)
-                        menuOpen = false
-                    }
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun LyricsPane(
     lyrics: List<com.piroman.elara.data.model.LyricLine>,
     activeLineState: State<Int>,
-    isLoading: Boolean
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
 
@@ -529,31 +624,30 @@ private fun LyricsPane(
 
     if (isLoading) {
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
+            CircularProgressIndicator(
+                color = Color.White, // on artwork
+                strokeWidth = 3.dp
+            )
         }
     } else if (lyrics.isEmpty()) {
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 "No lyrics found for this track.",
-                color = Color.White.copy(alpha = 0.7f),
-                fontSize = 16.sp,
+                color = Color.White.copy(alpha = 0.6f), // on artwork
+                fontSize = 15.sp,
                 textAlign = TextAlign.Center
             )
         }
     } else {
         LazyColumn(
             state = listState,
-            // Square, matching the artwork exactly. It used to be a fixed
-            // 400 dp, which on a 360 dp-wide phone left the two panes 88 dp
-            // apart in height and made the cross-fade above impossible to do
-            // without the layout jumping.
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+            modifier = modifier.fillMaxSize()
         ) {
             itemsIndexed(
                 items = lyricsKeyed,
@@ -563,14 +657,14 @@ private fun LyricsPane(
                 val line = item.first
                 // A plain swap instead of animateColorAsState + animateFloatAsState
                 // + Modifier.scale(). The scale was the expensive part: it wraps a
-                // full-width 22 sp Text in its own graphics layer, and two rows
+                // full-width Text in its own graphics layer, and two rows
                 // rebuilt that layer on every active-line change. Bold + full
                 // opacity is just as legible at zero per-frame cost.
                 val isActive = index == activeLineState.value
                 Text(
                     text = line.text,
-                    color = if (isActive) Color.White else Color.White.copy(alpha = 0.4f),
-                    fontSize = 22.sp,
+                    color = if (isActive) Color.White else Color.White.copy(alpha = 0.6f), // on artwork
+                    fontSize = if (isActive) 18.sp else 15.sp,
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -621,7 +715,8 @@ private fun SeekSection(
         },
         valueRange = 0f..sliderMax,
         isPlaying = isPlaying,
-        activeColor = AuraAccent
+        activeColor = Color.White, // on artwork
+        inactiveColor = Color.White.copy(alpha = 0.3f) // on artwork
     )
 
     Row(
@@ -630,8 +725,16 @@ private fun SeekSection(
     ) {
         // Text compares its String argument, so when the tick lands inside the
         // same second the label is skipped rather than re-measured.
-        Text(formatTime(displayMs), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-        Text(formatTime(durationMs), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        Text(
+            text = formatTime(displayMs),
+            style = AuraType.Duration,
+            color = Color.White.copy(alpha = 0.8f) // on artwork
+        )
+        Text(
+            text = formatTime(durationMs),
+            style = AuraType.Duration,
+            color = Color.White.copy(alpha = 0.8f) // on artwork
+        )
     }
 }
 
@@ -643,8 +746,8 @@ fun PixelSquigglySlider(
     valueRange: ClosedFloatingPointRange<Float>,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
-    activeColor: Color = AuraAccent,
-    inactiveColor: Color = Color.White.copy(alpha = 0.2f)
+    activeColor: Color = Color.White, // on artwork
+    inactiveColor: Color = Color.White.copy(alpha = 0.3f) // on artwork
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "waveTransition")
     // Deliberately held as a State instead of read with `by`. The value is only
@@ -681,7 +784,7 @@ fun PixelSquigglySlider(
             val progressFraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
             val progressX = progressFraction * size.width
             val midY = size.height / 2f
-            val stroke = 4.dp.toPx()
+            val stroke = 3.dp.toPx()
             val thumbRadius = 6.dp.toPx()
             val amp = if (isPlaying) 3.5.dp.toPx() else 0f
             val wavelength = 24.dp.toPx()
@@ -711,7 +814,7 @@ fun PixelSquigglySlider(
                         cap = StrokeCap.Round
                     )
                     drawCircle(
-                        color = Color.White,
+                        color = Color.White, // on artwork
                         radius = thumbRadius,
                         center = Offset(progressX, midY)
                     )
@@ -719,7 +822,7 @@ fun PixelSquigglySlider(
                     // Six samples per wavelength instead of one every 4 px. At a
                     // 24 dp wavelength the old step worked out at roughly 17
                     // points per period — about 3x more line segments than a
-                    // 4 dp stroke can resolve. That detail was invisible and
+                    // 3 dp stroke can resolve. That detail was invisible and
                     // paid for on every frame of the animation.
                     wavePath.reset()
                     wavePath.moveTo(0f, midY)
@@ -744,7 +847,7 @@ fun PixelSquigglySlider(
 
                     // Pixel Slider Thumb
                     drawCircle(
-                        color = Color.White,
+                        color = Color.White, // on artwork
                         radius = thumbRadius,
                         center = Offset(
                             progressX,
@@ -765,49 +868,5 @@ fun PixelSquigglySlider(
                 .fillMaxWidth()
                 .alpha(0f)
         )
-    }
-}
-
-/**
- * Small horizontal chip showing the next track in the queue.
- *
- * Kept tiny so several fit in the row without pushing the controls off-screen.
- */
-@Composable
-private fun UpNextChip(track: com.piroman.elara.data.model.Track, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(AuraCardStrong)
-            .clickable(onClick = onClick)
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TrackArtwork(
-            url = track.albumArt,
-            size = 32.dp,
-            cornerRadius = 4.dp
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(
-                text = track.title,
-                color = AuraTextPrimary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 120.dp)
-            )
-            Text(
-                text = track.artist,
-                color = AuraTextSecondary,
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 120.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(6.dp))
     }
 }
