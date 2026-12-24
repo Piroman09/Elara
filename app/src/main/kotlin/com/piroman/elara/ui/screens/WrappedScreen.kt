@@ -3,7 +3,6 @@ package com.piroman.elara.ui.screens
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -38,12 +37,11 @@ import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.history.MonthAggregate
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.TrackArtwork
-import com.piroman.elara.ui.theme.AuraBg
-import com.piroman.elara.ui.theme.AuraContainer
+import com.piroman.elara.ui.components.auraGlass
 import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraTextTertiary
+import com.piroman.elara.ui.theme.AuraAmbientCoral
+import com.piroman.elara.ui.theme.AuraAmbientViolet
+import com.piroman.elara.ui.theme.AuraType
 
 /**
  * Elara Wrapped — this month's listening, as one recap screen.
@@ -70,7 +68,16 @@ fun WrappedScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AuraBg)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        AuraAmbientCoral,
+                        AuraAccent,
+                        AuraAmbientViolet,
+                        Color(0xFF2C1B66) // on artwork
+                    )
+                )
+            )
     ) {
         Row(
             modifier = Modifier
@@ -80,18 +87,12 @@ fun WrappedScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    Icons.Filled.ArrowBack,
+                    Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.White
+                    tint = Color.White, // on artwork
                 )
             }
-            Text(
-                text = "Wrapped",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = {
                 val text = buildString {
                     appendLine("My ${viewModel.monthLabel(aggregate)} on Elara:")
@@ -110,7 +111,7 @@ fun WrappedScreen(
                 }
                 context.startActivity(Intent.createChooser(intent, "Share Wrapped"))
             }) {
-                Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White)
+                Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White) // on artwork
             }
         }
 
@@ -121,18 +122,13 @@ fun WrappedScreen(
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = viewModel.monthLabel(aggregate),
-                    color = AuraTextTertiary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
+                    text = viewModel.monthLabel(aggregate).uppercase(),
+                    style = AuraType.Eyebrow.copy(color = Color.White.copy(alpha = 0.8f)) // on artwork
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Your month in music",
-                    color = Color.White,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    style = AuraType.LargeTitle.copy(color = Color.White) // on artwork
                 )
                 Spacer(modifier = Modifier.height(20.dp))
             }
@@ -162,7 +158,7 @@ fun WrappedScreen(
             item {
                 Text(
                     text = "Top songs this month",
-                    color = Color.White,
+                    color = Color.White, // on artwork
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -173,56 +169,65 @@ fun WrappedScreen(
                 item {
                     Text(
                         text = "Nothing yet — play some songs and this fills up over the month.",
-                        color = AuraTextSecondary,
+                        color = Color.White.copy(alpha = 0.8f), // on artwork
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
                 }
             } else {
-                itemsIndexed(topTracks, key = { _, item -> item.first.id }) { index, (track, count) ->
-                    Row(
+                item {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .auraGlass(RoundedCornerShape(16.dp), onArt = true)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text(
-                            text = "${index + 1}",
-                            color = AuraAccent,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.width(28.dp)
-                        )
-                        TrackArtwork(
-                            url = track.albumArt,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = track.title,
-                                color = AuraTextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = track.artist,
-                                color = AuraTextSecondary,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        topTracks.forEachIndexed { index, (track, count) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${index + 1}",
+                                    color = Color.White.copy(alpha = 0.6f), // on artwork
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.width(28.dp)
+                                )
+                                TrackArtwork(
+                                    url = track.albumArt,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.title,
+                                        color = Color.White, // on artwork
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = track.artist,
+                                        color = Color.White.copy(alpha = 0.8f), // on artwork
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = "${count}×",
+                                    color = Color.White.copy(alpha = 0.8f), // on artwork
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
-                        Text(
-                            text = "${count}×",
-                            color = AuraTextTertiary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
                     }
                 }
             }
@@ -231,7 +236,7 @@ fun WrappedScreen(
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
                     text = "Wrapped counts plays and listening time from the moment this month began. Reinstalling the app resets it.",
-                    color = AuraTextTertiary,
+                    color = Color.White.copy(alpha = 0.8f), // on artwork
                     fontSize = 12.sp,
                     lineHeight = 18.sp
                 )
@@ -249,26 +254,28 @@ private fun WrappedStatCard(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(AuraContainer)
+            .auraGlass(RoundedCornerShape(20.dp), onArt = true)
             .padding(16.dp)
     ) {
         Text(
             text = value,
-            color = AuraAccent,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
+            style = AuraType.Duration.copy(
+                fontSize = 40.sp,
+                lineHeight = 46.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White // on artwork
+            )
         )
         Text(
             text = unit,
-            color = AuraTextSecondary,
-            fontSize = 12.sp
+            color = Color.White.copy(alpha = 0.8f), // on artwork
+            fontSize = 13.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            color = AuraTextPrimary,
-            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.8f), // on artwork
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
     }
