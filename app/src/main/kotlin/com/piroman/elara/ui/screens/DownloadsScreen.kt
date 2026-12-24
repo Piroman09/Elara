@@ -224,6 +224,7 @@ fun DownloadsScreen(
                             extraLine = track.source.label,
                             showDivider = true,
                             onClick = { viewModel.playTrack(track, tracks) },
+                            onLongClick = { menuOpen = track },
                             trailing = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box {

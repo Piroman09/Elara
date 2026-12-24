@@ -416,7 +416,7 @@ private fun SliderRow(
             }
             Text(
                 text = valueLabel,
-                color = AuraAccent,
+                color = AuraAccentText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -452,7 +452,7 @@ private fun SliderRow(
                     color = if (
                         (label == "Off" && snappedValue == 0f) ||
                         (label != "Off" && label.removeSuffix("s").toIntOrNull() == snappedValue.toInt())
-                    ) AuraAccent else AuraTextTertiary,
+                    ) AuraAccentText else AuraTextTertiary,
                     fontSize = 10.sp,
                     fontWeight = if (
                         (label == "Off" && snappedValue == 0f) ||

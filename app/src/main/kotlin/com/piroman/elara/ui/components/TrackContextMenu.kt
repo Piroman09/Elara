@@ -3,6 +3,7 @@ package com.piroman.elara.ui.components
 import android.widget.Toast
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -67,7 +68,8 @@ fun TrackContextMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = modifier,
-        containerColor = AuraMenu
+        containerColor = AuraMenu,
+        shape = RoundedCornerShape(14.dp)
     ) {
         TrackContextMenuItems(
             track = track,

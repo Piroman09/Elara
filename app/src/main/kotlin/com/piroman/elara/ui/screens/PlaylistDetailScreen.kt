@@ -85,8 +85,10 @@ import com.piroman.elara.ui.theme.AuraDownload
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraMenu
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentText
 import com.piroman.elara.ui.theme.AuraOutline
 import com.piroman.elara.ui.theme.AuraShadow
+import com.piroman.elara.ui.theme.AuraSurface
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
@@ -239,7 +241,7 @@ fun PlaylistDetailScreen(
                     // One exit that is impossible to miss, instead of leaving the
                     // user to guess that the toggle turns itself off.
                     TextButton(onClick = { reorderMode = false }) {
-                        Text("Done", color = AuraAccent, fontWeight = FontWeight.Bold)
+                        Text("Done", color = AuraAccentText, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     if (canReorder) {
@@ -516,7 +518,8 @@ fun PlaylistDetailScreen(
                     Text("Cancel", color = AuraTextSecondary)
                 }
             },
-            containerColor = AuraMenu
+            containerColor = AuraSurface,
+            shape = RoundedCornerShape(20.dp)
         )
     }
 
@@ -568,7 +571,7 @@ private fun SortMenu(
                 text = {
                     Text(
                         option.label,
-                        color = if (option == current) AuraAccent else AuraTextPrimary,
+                        color = if (option == current) AuraAccentText else AuraTextPrimary,
                         fontSize = 14.sp
                     )
                 },

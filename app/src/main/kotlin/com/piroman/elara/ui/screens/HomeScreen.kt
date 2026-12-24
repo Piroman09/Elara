@@ -116,7 +116,7 @@ private fun Modifier.pressScale(
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     return graphicsLayer {
-        val scale = if (pressed) 0.96f else 1f
+        val scale = if (pressed) 0.97f else 1f
         scaleX = scale
         scaleY = scale
     }

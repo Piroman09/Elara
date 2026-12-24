@@ -248,7 +248,8 @@ fun FullScreenPlayer(
                     DropdownMenu(
                         expanded = showMoreMenu,
                         onDismissRequest = { showMoreMenu = false },
-                        containerColor = AuraMenu
+                        containerColor = AuraMenu,
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         // Read only here, inside the menu content, so the
                         // once-a-second sleep-timer tick re-composes the open

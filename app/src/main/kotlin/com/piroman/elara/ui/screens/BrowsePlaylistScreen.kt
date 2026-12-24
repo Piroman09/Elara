@@ -42,6 +42,8 @@ import com.piroman.elara.ui.components.AuraAmbientBackground
 import com.piroman.elara.ui.components.PlayShuffleRow
 import com.piroman.elara.ui.components.TrackArtwork
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraAccentText
 import com.piroman.elara.ui.theme.AuraShadow
 import com.piroman.elara.ui.theme.AuraSuccess
 import com.piroman.elara.ui.theme.AuraTextPrimary
@@ -143,7 +145,7 @@ fun BrowsePlaylistScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 if (saved) "Saved in Library ✓" else "Save to Library",
-                                color = if (saved) AuraSuccess else AuraAccent,
+                                color = if (saved) AuraSuccess else AuraAccentText,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
@@ -151,7 +153,7 @@ fun BrowsePlaylistScreen(
                                     .clickable(enabled = !saved) {
                                         viewModel.saveBrowsePlaylistToLibrary()
                                     }
-                                    .background(AuraAccent.copy(alpha = 0.15f))
+                                    .background(AuraAccentSoft)
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
 
