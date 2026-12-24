@@ -14,14 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
@@ -36,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -45,14 +48,18 @@ import com.piroman.elara.data.backup.RestoreReport
 import com.piroman.elara.data.diagnostics.PlaybackDiagnostics
 import com.piroman.elara.data.source.SourceSetting
 import com.piroman.elara.ui.theme.AuraAccent
+import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraOnAccent
+import com.piroman.elara.ui.theme.AuraOutline
+import com.piroman.elara.ui.theme.AuraSurface
+import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraWarning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.piroman.elara.ui.theme.AuraMenu
-import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraDownload
 
 /**
  * Settings: Music Source picker (Auto / JioSaavn / YouTube Music), backup &
@@ -123,12 +130,20 @@ fun SourceSettingsDialog(
     if (showRestoreConfirm) {
         AlertDialog(
             onDismissRequest = { showRestoreConfirm = false },
-            title = { Text("Replace your library?", color = Color.White, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    "Replace your library?",
+                    color = AuraTextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            },
             text = {
                 Text(
                     "Restoring replaces every playlist, liked song, history entry and play count on this device with what is in the backup file. This cannot be undone.",
                     color = AuraTextSecondary,
-                    fontSize = 13.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
                 )
             },
             confirmButton = {
@@ -143,19 +158,29 @@ fun SourceSettingsDialog(
                 TextButton(onClick = { showRestoreConfirm = false }) {
                     Text("Cancel", color = AuraTextSecondary)
                 }
-            }
+            },
+            containerColor = AuraSurface,
+            shape = RoundedCornerShape(20.dp)
         )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Music Source", color = Color.White, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                "Music Source",
+                color = AuraTextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
         text = {
             Column {
                 Text(
                     "Where ELARA searches and plays music from.",
                     color = AuraTextSecondary,
-                    fontSize = 13.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -164,8 +189,10 @@ fun SourceSettingsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (setting == current) AuraAccentSoft else Color.Transparent)
                             .clickable { onSelect(setting) }
-                            .padding(vertical = 2.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         RadioButton(
                             selected = setting == current,
@@ -176,8 +203,13 @@ fun SourceSettingsDialog(
                             )
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(setting.label, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                setting.label,
+                                color = AuraTextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                             Text(
                                 when (setting) {
                                     SourceSetting.AUTO -> "Search both, tagged by source"
@@ -188,12 +220,11 @@ fun SourceSettingsDialog(
                                 fontSize = 12.sp
                             )
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                         if (setting == current) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                tint = AuraDownload
+                                tint = AuraAccent
                             )
                         }
                     }
@@ -210,7 +241,12 @@ fun SourceSettingsDialog(
                         .padding(vertical = 4.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Data saver", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Data saver",
+                            color = AuraTextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Text(
                             "Avoid background network use for autoplay and batch downloads.",
                             color = AuraTextSecondary,
@@ -221,8 +257,12 @@ fun SourceSettingsDialog(
                         checked = dataSaverEnabled,
                         onCheckedChange = onDataSaverChange,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = AuraAccent,
-                            checkedTrackColor = AuraAccent.copy(alpha = 0.5f)
+                            checkedThumbColor = AuraSurface,
+                            checkedTrackColor = AuraAccent,
+                            checkedBorderColor = AuraAccent,
+                            uncheckedThumbColor = AuraTextSecondary,
+                            uncheckedTrackColor = AuraAccentSoft,
+                            uncheckedBorderColor = AuraOutline
                         )
                     )
                 }
@@ -232,7 +272,7 @@ fun SourceSettingsDialog(
                 // ── Backup & restore ───────────────────────────────────
                 Text(
                     "Backup",
-                    color = Color.White,
+                    color = AuraTextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -247,17 +287,17 @@ fun SourceSettingsDialog(
                         backupMessage = null
                         exportLauncher.launch(backupFileName())
                     }) {
-                        Icon(Icons.Default.Backup, contentDescription = null, tint = AuraAccent, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Backup, contentDescription = null, tint = AuraAccentText, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Export", color = AuraAccent, fontSize = 13.sp)
+                        Text("Export", color = AuraAccentText, fontSize = 13.sp)
                     }
                     TextButton(onClick = {
                         backupMessage = null
                         showRestoreConfirm = true
                     }) {
-                        Icon(Icons.Default.Restore, contentDescription = null, tint = AuraAccent, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Restore, contentDescription = null, tint = AuraAccentText, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Restore", color = AuraAccent, fontSize = 13.sp)
+                        Text("Restore", color = AuraAccentText, fontSize = 13.sp)
                     }
                 }
                 backupMessage?.let { message ->
@@ -296,7 +336,7 @@ fun SourceSettingsDialog(
                 if (diagLines.isNotEmpty()) {
                     Text(
                         diagLines.joinToString("\n"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = AuraTextSecondary,
                         fontSize = 10.sp,
                         lineHeight = 13.sp,
                         modifier = Modifier
@@ -309,15 +349,23 @@ fun SourceSettingsDialog(
                             androidx.compose.ui.text.AnnotatedString(diagLines.joinToString("\n"))
                         )
                     }) {
-                        Text("Copy to clipboard", color = AuraAccent, fontSize = 13.sp)
+                        Text("Copy to clipboard", color = AuraAccentText, fontSize = 13.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done", color = AuraAccent, fontWeight = FontWeight.Bold) }
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AuraAccent,
+                    contentColor = AuraOnAccent
+                )
+            ) { Text("Done", fontWeight = FontWeight.SemiBold) }
         },
-        containerColor = AuraMenu
+        containerColor = AuraSurface,
+        shape = RoundedCornerShape(20.dp)
     )
 }
 

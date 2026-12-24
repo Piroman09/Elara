@@ -104,13 +104,13 @@ private fun CategoryTile(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)) // on artwork
                     )
                 )
         )
         Text(
             text = name,
-            color = Color.White,
+            color = Color.White, // on artwork
             fontFamily = InterFontFamily,
             fontSize = 16.sp,
             lineHeight = 20.sp,

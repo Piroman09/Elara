@@ -23,7 +23,7 @@ data class ArtworkColors(val top: Color, val bottom: Color, val accent: Color)
 val FallbackArtworkColors: ArtworkColors = ArtworkColors(
     top = AuraAmbientRose,
     accent = AuraAmbientViolet,
-    bottom = Color(0xFF2C1B66)
+    bottom = Color(0xFF2C1B66) // on artwork
 )
 
 /**
@@ -44,8 +44,8 @@ internal fun artworkColorsFromPalette(dominant: Color?, vibrant: Color?, muted: 
  * colour-math helper, not an on-art UI colour.
  */
 internal fun darkenForPlayer(color: Color): Color {
-    var c = lerp(color, Color.Black, 0.70f)
-    repeat(3) { if (c.luminance() > 0.22f) c = lerp(c, Color.Black, 0.5f) }
+    var c = lerp(color, Color.Black, 0.70f) // darkening target (colour math)
+    repeat(3) { if (c.luminance() > 0.22f) c = lerp(c, Color.Black, 0.5f) } // darkening target (colour math)
     return c
 }
 

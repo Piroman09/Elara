@@ -27,7 +27,7 @@ import com.piroman.elara.ui.theme.AuraShadow
  */
 fun Modifier.auraGlass(shape: Shape, strong: Boolean = false, onArt: Boolean = false): Modifier {
     val fill = when {
-        onArt -> Color.White.copy(alpha = 0.16f)
+        onArt -> Color.White.copy(alpha = 0.16f) // on artwork
         strong -> AuraCardStrong
         else -> AuraCard
     }

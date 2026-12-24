@@ -36,7 +36,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,10 +55,13 @@ import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.playlist.Playlist
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraContainer
+import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraField
+import com.piroman.elara.ui.theme.AuraOnAccent
 import com.piroman.elara.ui.theme.AuraOutline
 import com.piroman.elara.ui.theme.AuraSuccess
 import com.piroman.elara.ui.theme.AuraSurface
-import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.SpotifyBrand
 import kotlinx.coroutines.launch
@@ -121,9 +122,9 @@ fun ImportSpotifyDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Import from Spotify",
-                            color = Color.White,
+                            color = AuraTextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            fontSize = 20.sp
                         )
                     }
                 }
@@ -137,9 +138,9 @@ fun ImportSpotifyDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Importing Playlist...",
-                            color = Color.White,
+                            color = AuraTextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            fontSize = 20.sp
                         )
                     }
                 }
@@ -154,9 +155,9 @@ fun ImportSpotifyDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Import Complete!",
-                            color = Color.White,
+                            color = AuraTextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            fontSize = 20.sp
                         )
                     }
                 }
@@ -171,9 +172,9 @@ fun ImportSpotifyDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Import Failed",
-                            color = Color.White,
+                            color = AuraTextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
+                            fontSize = 20.sp
                         )
                     }
                 }
@@ -185,9 +186,9 @@ fun ImportSpotifyDialog(
                     is ImportDialogState.Input -> {
                         Text(
                             text = "Paste any public Spotify playlist link. We'll import all songs from the playlist directly into your library with no 100-song limit.",
-                            color = Color(0xFFB0B0BA),
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
+                            color = AuraTextSecondary,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -231,8 +232,10 @@ fun ImportSpotifyDialog(
                                 }
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
+                                focusedContainerColor = AuraField,
+                                unfocusedContainerColor = AuraField,
+                                focusedTextColor = AuraTextPrimary,
+                                unfocusedTextColor = AuraTextPrimary,
                                 cursorColor = SpotifyBrand,
                                 focusedBorderColor = SpotifyBrand,
                                 unfocusedBorderColor = AuraOutline
@@ -266,7 +269,7 @@ fun ImportSpotifyDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = state.playlistName,
-                                            color = Color.White,
+                                            color = AuraTextPrimary,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
@@ -291,7 +294,7 @@ fun ImportSpotifyDialog(
                             LinearProgressIndicator(
                                 progress = progressFraction,
                                 color = SpotifyBrand,
-                                trackColor = Color.White.copy(alpha = 0.1f),
+                                trackColor = AuraOutline,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
@@ -300,7 +303,7 @@ fun ImportSpotifyDialog(
                         } else {
                             LinearProgressIndicator(
                                 color = SpotifyBrand,
-                                trackColor = Color.White.copy(alpha = 0.1f),
+                                trackColor = AuraOutline,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
@@ -324,7 +327,7 @@ fun ImportSpotifyDialog(
                                 } else {
                                     "Connecting to Spotify..."
                                 },
-                                color = Color.White,
+                                color = AuraTextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -343,7 +346,7 @@ fun ImportSpotifyDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Paginating through entire playlist. Please keep this screen open.",
-                            color = Color(0xFF8E8E98),
+                            color = AuraTextSecondary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
@@ -374,7 +377,7 @@ fun ImportSpotifyDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = summary.playlist.name,
-                                        color = Color.White,
+                                        color = AuraTextPrimary,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -396,7 +399,7 @@ fun ImportSpotifyDialog(
                         // Stats Breakdown Screen
                         Text(
                             text = "IMPORT SUMMARY",
-                            color = Color(0xFF8E8E98),
+                            color = AuraTextSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -428,14 +431,14 @@ fun ImportSpotifyDialog(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "${summary.totalInSpotify}",
-                                        color = Color.White,
+                                        color = AuraTextPrimary,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "total songs",
-                                        color = Color(0xFF71717A),
+                                        color = AuraTextSecondary,
                                         fontSize = 10.sp
                                     )
                                 }
@@ -466,14 +469,14 @@ fun ImportSpotifyDialog(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "${summary.importedCount}",
-                                        color = Color.White,
+                                        color = AuraTextPrimary,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "playable songs",
-                                        color = Color(0xFF71717A),
+                                        color = AuraTextSecondary,
                                         fontSize = 10.sp
                                     )
                                 }
@@ -485,7 +488,7 @@ fun ImportSpotifyDialog(
                         if (summary.importedCount == summary.totalInSpotify) {
                             Text(
                                 text = "✨ All ${summary.importedCount} songs were successfully imported into your app library.",
-                                color = Color(0xFFD4D4D8),
+                                color = AuraTextSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
                             )
@@ -493,7 +496,7 @@ fun ImportSpotifyDialog(
                             val skipped = summary.totalInSpotify - summary.importedCount
                             Text(
                                 text = "Note: $skipped track(s) were unavailable or restricted on Spotify and were omitted.",
-                                color = Color(0xFFE4E4E7),
+                                color = AuraTextSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
                             )
@@ -502,11 +505,11 @@ fun ImportSpotifyDialog(
 
                     is ImportDialogState.Error -> {
                         Surface(
-                            color = Color(0xFF2A1515),
+                            color = AuraError.copy(alpha = 0.08f),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, Color(0x66FF5252), RoundedCornerShape(12.dp))
+                                .border(1.dp, AuraError.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                                 .padding(12.dp)
                         ) {
                             Text(
@@ -556,9 +559,11 @@ fun ImportSpotifyDialog(
                         enabled = urlText.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = SpotifyBrand,
-                            contentColor = Color.Black
+                            contentColor = AuraOnAccent,
+                            disabledContainerColor = SpotifyBrand.copy(alpha = 0.38f),
+                            disabledContentColor = AuraOnAccent.copy(alpha = 0.6f)
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(999.dp)
                     ) {
                         Text("Import All Songs", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
@@ -575,9 +580,11 @@ fun ImportSpotifyDialog(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = SpotifyBrand,
-                            contentColor = Color.Black
+                            contentColor = AuraOnAccent,
+                            disabledContainerColor = SpotifyBrand.copy(alpha = 0.38f),
+                            disabledContentColor = AuraOnAccent.copy(alpha = 0.6f)
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(999.dp)
                     ) {
                         Text("Open Playlist", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
@@ -588,9 +595,11 @@ fun ImportSpotifyDialog(
                         onClick = { dialogState = ImportDialogState.Input },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = SpotifyBrand,
-                            contentColor = Color.Black
+                            contentColor = AuraOnAccent,
+                            disabledContainerColor = SpotifyBrand.copy(alpha = 0.38f),
+                            disabledContentColor = AuraOnAccent.copy(alpha = 0.6f)
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(999.dp)
                     ) {
                         Text("Try Again", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
@@ -600,21 +609,42 @@ fun ImportSpotifyDialog(
         dismissButton = {
             when (dialogState) {
                 is ImportDialogState.Input -> {
-                    TextButton(onClick = onDismiss) {
-                        Text("Cancel", color = AuraTextSecondary, fontSize = 13.sp)
+                    Button(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AuraContainer,
+                            contentColor = AuraTextPrimary
+                        )
+                    ) {
+                        Text("Cancel", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
                 is ImportDialogState.Progress -> {
                     // Prevent accidental dismissal while actively importing
                 }
                 is ImportDialogState.Success -> {
-                    TextButton(onClick = onDismiss) {
-                        Text("Done", color = AuraTextSecondary, fontSize = 13.sp)
+                    Button(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AuraContainer,
+                            contentColor = AuraTextPrimary
+                        )
+                    ) {
+                        Text("Done", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
                 is ImportDialogState.Error -> {
-                    TextButton(onClick = onDismiss) {
-                        Text("Close", color = AuraTextSecondary, fontSize = 13.sp)
+                    Button(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AuraContainer,
+                            contentColor = AuraTextPrimary
+                        )
+                    ) {
+                        Text("Close", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }

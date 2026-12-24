@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.dp
 import com.piroman.elara.data.download.DownloadManager
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
+import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraDownload
+import com.piroman.elara.ui.theme.AuraTextSecondary
 
 /**
  * Download control with three states: idle (download icon), downloading
@@ -30,7 +32,7 @@ import com.piroman.elara.ui.theme.AuraDownload
 fun DownloadButton(
     track: Track,
     viewModel: MainViewModel,
-    tint: Color = Color.White,
+    tint: Color = AuraTextSecondary,
     iconSize: Dp = 22.dp
 ) {
     val states by viewModel.downloadStates.collectAsState()
@@ -49,7 +51,7 @@ fun DownloadButton(
                         progress = progress,
                         modifier = Modifier.size(iconSize - 2.dp),
                         strokeWidth = 2.dp,
-                        color = tint
+                        color = AuraAccent
                     )
                 } else {
                     // A negative progress means the server sent no
@@ -62,7 +64,7 @@ fun DownloadButton(
                     CircularProgressIndicator(
                         modifier = Modifier.size(iconSize - 2.dp),
                         strokeWidth = 2.dp,
-                        color = tint
+                        color = AuraAccent
                     )
                 }
             }
