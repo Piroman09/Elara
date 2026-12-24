@@ -169,6 +169,12 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.18.0 (build 25) — Aura redesign: light Apple Music-inspired UI across
+        // every screen, Inter typography, ambient Home wash, artwork-derived
+        // player gradient, glass shell/mini-player/transport/queue. UI-only: no
+        // playback, persistence or data-model changes; no new features (no
+        // volume/output/See All); dark variant deferred.
+        //
         // 1.17.5 (build 23) — 2026-09-27. "sometimes the song suddenly stops
         // or stops when i open another app" — one report, two causes, and both
         // live in the gap *between* tracks rather than during one.
@@ -336,8 +342,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 24
-        versionName = "1.17.6"
+        versionCode = 25
+        versionName = "1.18.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
