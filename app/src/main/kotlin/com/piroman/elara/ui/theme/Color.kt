@@ -1,16 +1,22 @@
 package com.piroman.elara.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 /*
- * Aura: a light-first palette. A warm off-white canvas carries near-black ink,
- * a coral-red accent marks anything active, and soft ambient washes add colour
- * without tinting UI chrome.
+ * Aura: one set of token names, two palettes. Theme-dependent tokens are
+ * composable getters that resolve through [LocalAuraPalette] to Light Aura
+ * (warm off-white canvas, near-black ink) or Midnight Aura (deep aubergine
+ * canvas, soft off-white text). A coral-red accent marks anything active, and
+ * soft ambient washes add colour without tinting UI chrome. Plain `val`s are
+ * the same in both themes.
  *
- * Surfaces are light. Violet survives only in the ambient gradient palette
- * (never as a surface or control tint), and semantic colours stay semantic:
- * an error is red, a download is emerald, a warning is amber, and Spotify's
- * import affordance is Spotify green.
+ * Accent fills use [AuraAccent]; small accent text uses [AuraAccentText], which
+ * differs per theme. Violet survives only in the ambient gradient palette
+ * (never as a control tint), and semantic colours stay semantic: an error is
+ * red, a download is emerald, a warning is amber, and Spotify's import
+ * affordance is Spotify green.
  */
 
 // Brand and accent
@@ -21,51 +27,64 @@ val AuraAccent = Color(0xFFFA2D48)
 /** Pressed state for accent fills. */
 val AuraAccentPressed = Color(0xFFE11D3F)
 
-/** Accent-coloured text below 18 sp (≈5:1 on white). */
-val AuraAccentText = Color(0xFFC81E38)
+/** Accent-coloured text below 18 sp (at least AA on the theme's surface). */
+val AuraAccentText: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.accentText
 
 /** Tinted background behind accent chips and labels. */
-val AuraAccentSoft = Color(0xFFFFE8EC)
+val AuraAccentSoft: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.accentSoft
 
 /** Text and icons on accent fills. */
 val AuraOnAccent = Color(0xFFFFFFFF)
 
 // Canvas and surfaces
 
-/** App canvas (warm paper white). */
-val AuraBg = Color(0xFFFDFBF8)
+/** App canvas: warm paper white (light) / deep aubergine ink (dark). */
+val AuraBg: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.bg
 
 /** Scaffold background. */
-val AuraScaffoldSurface = Color(0xFFFDFBF8)
+val AuraScaffoldSurface: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.scaffoldSurface
 
 /** Cards, sheets and dialogs. */
-val AuraSurface = Color(0xFFFFFFFF)
+val AuraSurface: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.surface
 
 /** Chips, search field and secondary fills. */
-val AuraContainer = Color(0xFFF4F0F6)
+val AuraContainer: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.container
 
-/** Hairlines and borders on light. */
-val AuraOutline = Color(0xFFE8E2EE)
+/** Hairlines and borders. */
+val AuraOutline: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.outline
 
 /** Text-field fill. */
-val AuraField = Color(0xFFF2EEF5)
+val AuraField: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.field
 
 /** Dropdown / context menu surface. */
-val AuraMenu = Color(0xFFFFFFFF)
+val AuraMenu: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.menu
 
 /** Mini-player glass fill. */
-val AuraPlayerSurface = Color(0xE6FFFFFF)
+val AuraPlayerSurface: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.playerSurface
 
 // Text
 
 /** Titles and body. */
-val AuraTextPrimary = Color(0xFF1B1626)
+val AuraTextPrimary: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.textPrimary
 
 /** Subtitles and metadata. */
-val AuraTextSecondary = Color(0xFF6F6A7A)
+val AuraTextSecondary: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.textSecondary
 
 /** Captions; decorative only. */
-val AuraTextTertiary = Color(0xFF9B95A5)
+val AuraTextTertiary: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.textTertiary
 
 /** Text over artwork / player gradient. */
 val AuraOnArtPrimary = Color(0xFFFFFFFF)
@@ -73,19 +92,26 @@ val AuraOnArtPrimary = Color(0xFFFFFFFF)
 /** Secondary text over artwork. */
 val AuraOnArtSecondary = Color(0xCCFFFFFF)
 
+/** Dark ink used on white on-art fills (e.g. the player's play FAB). */
+val AuraOnArtInk = Color(0xFF1B1626)
+
 // Semantic
 
 /** Success / imported. */
-val AuraSuccess = Color(0xFF15803D)
+val AuraSuccess: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.success
 
 /** Errors and destructive actions. */
-val AuraError = Color(0xFFD92D20)
+val AuraError: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.error
 
 /** Downloaded tick / Downloads. */
-val AuraDownload = Color(0xFF059669)
+val AuraDownload: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.download
 
 /** Warnings and diagnostics. */
-val AuraWarning = Color(0xFFB45309)
+val AuraWarning: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.warning
 
 /**
  * Spotify's brand green. Kept green on purpose: it marks a Spotify-branded
@@ -95,23 +121,28 @@ val SpotifyBrand = Color(0xFF1DB954)
 
 // Glass and shadow
 
-/** Standard glass fill (80% white). */
-val AuraCard = Color(0xCCFFFFFF)
+/** Standard glass fill. */
+val AuraCard: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.card
 
-/** Denser glass (90% white). */
-val AuraCardStrong = Color(0xE6FFFFFF)
+/** Denser glass. */
+val AuraCardStrong: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.cardStrong
 
-/** Hairline on light glass (10% ink). */
-val AuraCardBorder = Color(0x1A1B1626)
+/** Hairline on glass. */
+val AuraCardBorder: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.cardBorder
 
 /** Barely-there fill. */
-val AuraCardSubtle = Color(0x66FFFFFF)
+val AuraCardSubtle: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.cardSubtle
 
 /** White hairline on artwork / player. */
 val AuraGlassBorder = Color(0x66FFFFFF)
 
-/** Soft shadow (12% ink). */
-val AuraShadow = Color(0x1F1B1626)
+/** Soft shadow. */
+val AuraShadow: Color
+    @Composable @ReadOnlyComposable get() = LocalAuraPalette.current.shadow
 
 // Ambient palette (gradients only; never UI chrome)
 

@@ -3,37 +3,52 @@ package com.piroman.elara.ui.theme
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 
+/**
+ * Pins WCAG contrast for both Aura palettes. Light values are unchanged from
+ * 1.18.0; light AuraDownload (3.77) and light AuraTextTertiary (2.90) are
+ * pre-existing and intentionally not asserted.
+ */
 class ThemeContrastTest {
-    private fun channel(v: Float): Double {
-        val d = v.toDouble()
-        return if (d <= 0.03928) d / 12.92 else ((d + 0.055) / 1.055).pow(2.4)
-    }
 
-    private fun luminance(c: Color): Double =
-        0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+    private val palettes = listOf("light" to LightAuraPalette, "dark" to DarkAuraPalette)
 
-    private fun ratio(a: Color, b: Color): Double {
-        val la = luminance(a)
-        val lb = luminance(b)
-        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    private fun assertContrast(label: String, fg: Color, bg: Color, min: Double) {
+        val actual = contrastRatio(fg, bg)
+        assertTrue("$label: $actual < $min", actual >= min)
     }
 
     @Test
-    fun `primary text passes AAA on surface`() {
-        assertTrue(ratio(AuraTextPrimary, AuraSurface) >= 7.0)
+    fun `primary text passes AAA on surface in both palettes`() {
+        for ((name, p) in palettes) assertContrast(name, p.textPrimary, p.surface, 7.0)
     }
 
     @Test
-    fun `small accent text passes AA on surface`() {
-        assertTrue(ratio(AuraAccentText, AuraSurface) >= 4.5)
+    fun `small accent text passes AA on surface in both palettes`() {
+        for ((name, p) in palettes) assertContrast(name, p.accentText, p.surface, 4.5)
     }
 
     @Test
-    fun `secondary text passes AA on surface`() {
-        assertTrue(ratio(AuraTextSecondary, AuraSurface) >= 4.5)
+    fun `secondary text passes AA on surface in both palettes`() {
+        for ((name, p) in palettes) assertContrast(name, p.textSecondary, p.surface, 4.5)
+    }
+
+    @Test
+    fun `accent text passes AA on accent soft in both palettes`() {
+        for ((name, p) in palettes) assertContrast(name, p.accentText, p.accentSoft, 4.5)
+    }
+
+    @Test
+    fun `semantic text passes AA on surface in both palettes`() {
+        for ((name, p) in palettes) {
+            assertContrast("$name error", p.error, p.surface, 4.5)
+            assertContrast("$name warning", p.warning, p.surface, 4.5)
+            assertContrast("$name success", p.success, p.surface, 4.5)
+        }
+    }
+
+    @Test
+    fun `accent fill reaches UI contrast on surface in both palettes`() {
+        for ((name, p) in palettes) assertContrast(name, AuraAccent, p.surface, 3.0)
     }
 }

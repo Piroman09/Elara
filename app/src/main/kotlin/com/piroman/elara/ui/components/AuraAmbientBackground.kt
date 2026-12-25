@@ -16,13 +16,14 @@ import com.piroman.elara.ui.theme.AuraAmbientCoral
 import com.piroman.elara.ui.theme.AuraAmbientMint
 import com.piroman.elara.ui.theme.AuraAmbientViolet
 import com.piroman.elara.ui.theme.AuraAmbientWarm
-import com.piroman.elara.ui.theme.AuraBg
+import com.piroman.elara.ui.theme.LocalAuraPalette
 
 /**
- * The light Aura canvas: warm paper white with four soft, static ambient
- * blobs — coral at the top-left, violet at the right, mint at the bottom, and
- * warm cream at the centre. Alpha of every blob is multiplied by [intensity],
- * so quieter screens (Search, Library) can pass a lower value.
+ * The Aura canvas: the active palette's `bg` with soft, static ambient blobs.
+ * Light Aura has four — coral at the top-left, violet at the right, mint at the
+ * bottom, and warm cream at the centre. Midnight Aura has fainter coral, violet
+ * and mint, and no cream. Alpha of every blob is multiplied by [intensity], so
+ * quieter screens (Search, Library) can pass a lower value.
  *
  * This composable does not size itself: callers size it (for example with
  * `Modifier.matchParentSize()` inside a `Box`, or `Modifier.fillMaxSize()`).
@@ -36,7 +37,8 @@ fun AuraAmbientBackground(
     modifier: Modifier = Modifier,
     intensity: Float = 1f
 ) {
-    Box(modifier.background(AuraBg)) {
+    val palette = LocalAuraPalette.current
+    Box(modifier.background(palette.bg)) {
         val blobModifier = Modifier
             .fillMaxSize()
             .then(
@@ -60,10 +62,16 @@ fun AuraAmbientBackground(
                 )
             }
 
-            blob(Offset(0f, 0f), AuraAmbientCoral, 0.28f)
-            blob(Offset(size.width, size.height * 0.35f), AuraAmbientViolet, 0.24f)
-            blob(Offset(size.width * 0.4f, size.height), AuraAmbientMint, 0.20f)
-            blob(Offset(size.width * 0.5f, size.height * 0.4f), AuraAmbientWarm, 0.40f)
+            if (palette.isDark) {
+                blob(Offset(0f, 0f), AuraAmbientCoral, 0.20f)
+                blob(Offset(size.width, size.height * 0.35f), AuraAmbientViolet, 0.22f)
+                blob(Offset(size.width * 0.4f, size.height), AuraAmbientMint, 0.10f)
+            } else {
+                blob(Offset(0f, 0f), AuraAmbientCoral, 0.28f)
+                blob(Offset(size.width, size.height * 0.35f), AuraAmbientViolet, 0.24f)
+                blob(Offset(size.width * 0.4f, size.height), AuraAmbientMint, 0.20f)
+                blob(Offset(size.width * 0.5f, size.height * 0.4f), AuraAmbientWarm, 0.40f)
+            }
         }
     }
 }

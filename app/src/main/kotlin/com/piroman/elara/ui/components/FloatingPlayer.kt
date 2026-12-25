@@ -156,13 +156,14 @@ private fun ProgressBar(
         animationSpec = tween(400),
         label = "fpProgress"
     )
+    val trackColor = AuraOutline.copy(alpha = 0.6f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(2.dp)
             .drawBehind {
-                drawRect(color = AuraOutline.copy(alpha = 0.6f), size = size)
+                drawRect(color = trackColor, size = size)
                 val filled = size.width * animated.value.coerceIn(0f, 1f)
                 if (filled > 0f) {
                     drawRect(brush = ProgressBrush, size = Size(filled, size.height))

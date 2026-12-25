@@ -77,13 +77,14 @@ import com.piroman.elara.playback.RepeatMode as PlaybackRepeatMode
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraBg
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraMenu
+import com.piroman.elara.ui.theme.AuraOnArtInk
 import com.piroman.elara.ui.theme.AuraShadow
 import com.piroman.elara.ui.theme.AuraTextPrimary
 import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraType
+import com.piroman.elara.ui.theme.LocalAuraPalette
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.ui.theme.rememberArtworkColors
 
@@ -468,14 +469,14 @@ fun FullScreenPlayer(
                     FloatingActionButton(
                         onClick = { viewModel.togglePlay() },
                         containerColor = Color.White, // on artwork
-                        contentColor = AuraTextPrimary,
+                        contentColor = AuraOnArtInk,
                         shape = CircleShape,
                         modifier = Modifier.size(56.dp)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = AuraTextPrimary,
+                            tint = AuraOnArtInk,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -554,12 +555,14 @@ fun FullScreenPlayer(
 
 /**
  * Paints the system bars with the player's artwork colour (dark icons off)
- * while the player is open, and restores the light Aura bars on dispose.
- * Mirrors the pattern in `ui/theme/Theme.kt`.
+ * while the player is open, in either theme. On dispose it restores the active
+ * Aura palette's `bg` and icon polarity. Mirrors the pattern in
+ * `ui/theme/Theme.kt`.
  */
 @Composable
 private fun PlayerSystemBars(background: Color) {
     val view = LocalView.current
+    val palette = LocalAuraPalette.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
@@ -569,14 +572,14 @@ private fun PlayerSystemBars(background: Color) {
             controller.isAppearanceLightStatusBars = false
             controller.isAppearanceLightNavigationBars = false
         }
-        DisposableEffect(Unit) {
+        DisposableEffect(palette) {
             onDispose {
                 val window = (view.context as Activity).window
-                window.statusBarColor = AuraBg.toArgb()
-                window.navigationBarColor = AuraBg.toArgb()
+                window.statusBarColor = palette.bg.toArgb()
+                window.navigationBarColor = palette.bg.toArgb()
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = true
-                controller.isAppearanceLightNavigationBars = true
+                controller.isAppearanceLightStatusBars = !palette.isDark
+                controller.isAppearanceLightNavigationBars = !palette.isDark
             }
         }
     }

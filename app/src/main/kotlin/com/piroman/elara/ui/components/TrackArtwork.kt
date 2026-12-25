@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,16 +21,6 @@ import coil.compose.AsyncImage
 import com.piroman.elara.ui.theme.AuraAccentSoft
 import com.piroman.elara.ui.theme.AuraContainer
 import com.piroman.elara.ui.theme.AuraTextSecondary
-
-/**
- * Placeholder shown wherever a track has no usable cover — YouTube Music rows
- * that failed to resolve art, Spotify-imported tracks, anything with a blank
- * `albumArt`. A flat grey rectangle reads as a rendering bug; this reads as a
- * deliberate "no artwork" state.
- */
-private val FallbackBrush = Brush.linearGradient(
-    listOf(AuraAccentSoft, AuraContainer)
-)
 
 /**
  * The single artwork primitive for the whole app.
@@ -58,8 +49,17 @@ fun TrackArtwork(
     val shape = RoundedCornerShape(radius)
     val sized = if (size != null) modifier.size(size) else modifier
 
+    // Placeholder shown wherever a track has no usable cover (failed art lookups,
+    // Spotify imports, blank `albumArt`). A flat grey rectangle reads as a
+    // rendering bug; this reads as a deliberate "no artwork" state.
+    val fallbackStart = AuraAccentSoft
+    val fallbackEnd = AuraContainer
+    val fallbackBrush = remember(fallbackStart, fallbackEnd) {
+        Brush.linearGradient(listOf(fallbackStart, fallbackEnd))
+    }
+
     Box(
-        modifier = sized.clip(shape).background(FallbackBrush),
+        modifier = sized.clip(shape).background(fallbackBrush),
         contentAlignment = Alignment.Center
     ) {
         if (!url.isNullOrBlank()) {
