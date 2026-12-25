@@ -20,6 +20,7 @@ import com.piroman.elara.data.diagnostics.StartupTiming
 import com.piroman.elara.data.model.MusicSource
 import com.piroman.elara.data.model.SafeGson
 import com.piroman.elara.data.model.SpeedMode
+import com.piroman.elara.data.model.ThemeMode
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.data.playlist.Playlist
 import com.piroman.elara.data.playlist.PlaylistManager
@@ -30,6 +31,7 @@ import com.piroman.elara.data.lyrics.LyricsCache
 import com.piroman.elara.data.source.DataSaverPreferences
 import com.piroman.elara.data.source.PlaybackPreferences
 import com.piroman.elara.data.source.SpeedModePreferences
+import com.piroman.elara.data.source.ThemePreferences
 import com.piroman.elara.data.source.SourcePreferences
 import com.piroman.elara.data.source.SourceSetting
 import com.piroman.elara.data.history.MonthAggregate
@@ -66,6 +68,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val sourcePreferences = SourcePreferences.getInstance(application)
     private val dataSaverPrefs = DataSaverPreferences.getInstance(application)
     private val speedModePrefs = SpeedModePreferences.getInstance(application)
+    private val themePreferences = ThemePreferences.getInstance(application)
     private val wrappedStats = WrappedStatsManager.getInstance(application)
     private val playbackPrefs = PlaybackPreferences.getInstance(application)
     private val lyricsCache = LyricsCache.getInstance(application)
@@ -124,6 +127,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         speedModePrefs.setMode(mode)
         playbackManager.speedMode = mode
         playbackManager.onSpeedModeChanged()
+    }
+
+    /** System, Light or Dark theme. Not read by playback. */
+    val themeMode: StateFlow<ThemeMode> = themePreferences.mode
+
+    fun setThemeMode(mode: ThemeMode) {
+        themePreferences.setMode(mode)
     }
 
     /** Whether autoplay (append similar tracks when the queue ends) is on. */

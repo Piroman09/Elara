@@ -5,14 +5,17 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.piroman.elara.data.history.PlayHistoryManager
 import com.piroman.elara.data.history.WrappedStatsManager
+import com.piroman.elara.data.model.isDark
 import com.piroman.elara.data.playlist.PlaylistManager
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.MainScaffold
@@ -73,20 +76,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Pinned to dark styles: the app is dark-only, and the no-arg
-        // enableEdgeToEdge() would otherwise pick the icon tint from the system
-        // theme — giving dark icons on our near-black background on any device
-        // whose system is in light mode.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        )
+        // Transparent bars; AuraSonicTheme owns bar colours and icon polarity for the
+        // resolved System/Light/Dark theme on every mode change.
+        enableEdgeToEdge()
         installCrashLogger()
 
         requestNotificationPermission()
 
         setContent {
-            AuraSonicTheme {
+            val mode by viewModel.themeMode.collectAsState()
+            val darkTheme = mode.isDark(isSystemInDarkTheme())
+            AuraSonicTheme(darkTheme = darkTheme) {
                 MainScaffold()
             }
         }

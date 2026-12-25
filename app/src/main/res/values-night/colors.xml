@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Midnight Aura canvas for the dark starting window. -->
+    <color name="aura_bg">#0F0C15</color>
+</resources>

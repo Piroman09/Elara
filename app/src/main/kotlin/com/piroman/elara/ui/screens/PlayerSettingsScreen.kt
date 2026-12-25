@@ -26,12 +26,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Speed
 import com.piroman.elara.data.model.SpeedMode
+import com.piroman.elara.data.model.ThemeMode
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,10 +69,10 @@ import com.piroman.elara.ui.theme.AuraTextSecondary
 import com.piroman.elara.ui.theme.AuraTextTertiary
 
 /**
- * Player Settings screen: grouped white cards on the light Aura canvas.
+ * Player Settings screen: grouped cards on the Aura canvas.
  *
- * Sections: PLAYBACK (autoplay, smart shuffle, fade out, equalizer) and
- * NETWORK (data saver).
+ * Sections: APPEARANCE (theme), PLAYBACK (autoplay, smart shuffle, fade out, equalizer)
+ * and NETWORK (data saver).
  * Each card has rounded corners and a 1 dp outline, and rows carry an
  * icon circle, title, description and a control.
  */
@@ -85,6 +87,7 @@ fun PlayerSettingsScreen(
     val smartShuffle by viewModel.smartShuffleEnabled.collectAsState()
     val dataSaver by viewModel.dataSaverEnabled.collectAsState()
     val speedMode by viewModel.speedMode.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
@@ -115,6 +118,52 @@ fun PlayerSettingsScreen(
                         modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
                     )
                 }
+
+                item { SectionHeader("APPEARANCE") }
+
+                item {
+                    SettingsCard {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconPill(Icons.Default.Contrast)
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Theme",
+                                    color = AuraTextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = when (themeMode) {
+                                        ThemeMode.SYSTEM -> "Following your phone's setting"
+                                        ThemeMode.LIGHT -> "Always light"
+                                        ThemeMode.DARK -> "Always dark"
+                                    },
+                                    color = AuraTextSecondary,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                        SegmentedChoice(
+                            options = ThemeMode.entries,
+                            selected = themeMode,
+                            label = { it.label },
+                            onSelect = { viewModel.setThemeMode(it) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
 
                 item { SectionHeader("PLAYBACK") }
 
@@ -147,34 +196,15 @@ fun PlayerSettingsScreen(
                                 )
                             }
                         }
-                        Row(
+                        SegmentedChoice(
+                            options = SpeedMode.entries,
+                            selected = speedMode,
+                            label = { it.label },
+                            onSelect = { viewModel.setSpeedMode(it) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SpeedMode.entries.forEach { mode ->
-                                val selected = mode == speedMode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (selected) AuraAccent else Color.Transparent
-                                        )
-                                        .clickable { viewModel.setSpeedMode(mode) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = mode.label,
-                                        color = if (selected) AuraOnAccent else AuraTextPrimary,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                                    )
-                                }
-                            }
-                        }
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        )
                     }
                 }
 
@@ -501,6 +531,40 @@ private fun ChevronRow(
             tint = AuraTextSecondary,
             modifier = Modifier.size(20.dp)
         )
+    }
+}
+
+@Composable
+private fun <T> SegmentedChoice(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSelected) AuraAccent else Color.Transparent)
+                    .clickable { onSelect(option) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label(option),
+                    color = if (isSelected) AuraOnAccent else AuraTextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                )
+            }
+        }
     }
 }
 
