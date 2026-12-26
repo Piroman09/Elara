@@ -36,6 +36,8 @@ before it is automatic.
 - No new Gradle dependencies. No changes to playback, queue, downloads,
   persistence, theme, or lyric code. All 275 existing tests stay green; the
   release DEX gate (`verifyReleaseDex`) still passes.
+- Respect the app's existing **Data Saver** setting: while it is on, automatic
+  checks and downloads pause; an explicit **Check now** still works.
 - Fail safely: a partial, tampered, wrong-package or wrong-signer APK is never
   offered to the installer.
 
@@ -46,7 +48,8 @@ before it is automatic.
 - **No silent install** — device-owner/root installs are out of scope.
 - No beta/nightly/prerelease channels, staged rollouts, delta updates,
   downgrades, or rollback.
-- No user-facing "auto-update" toggle: updates are always on, as requested.
+- No separate "auto-update" toggle: updates are always on except that the
+  existing Data Saver setting pauses automatic work, as chosen.
 - No automated release publishing (tag-triggered workflow). Publishing stays a
   manual step like `v1.17.6`; see §8.
 - No changes to playback, queue, downloads, lyrics, theme tokens, or existing
@@ -166,6 +169,7 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
+    data object Paused : UpdateState       // automatic work paused by Data Saver
     data class Downloading(val release: GitHubRelease, val progress: Float) : UpdateState
     data class ReadyToInstall(val release: GitHubRelease, val apkPath: String) : UpdateState
     data class Failed(val message: String) : UpdateState
@@ -179,14 +183,28 @@ sealed interface UpdateState {
 - **Trigger:** `checkForUpdates(force: Boolean = false)`.
   - `MainActivity`/`MainViewModel` calls it with `force = false` on app start
     and on `onResume`; manual **Check now** calls it with `force = true`.
+  - A check is ignored while the state is `Checking`, `Downloading`, or
+    `ReadyToInstall` (so a verified pending update is never overwritten), and a
+    single in-flight guard prevents overlapping checks/downloads. A download
+    already in progress is allowed to finish if Data Saver is switched on
+    mid-download; a `ReadyToInstall` update remains installable regardless of
+    Data Saver; `Paused` never shows a dialog.
+  - **Data Saver:** `UpdateManager` reads the existing app-wide
+    `DataSaverPreferences` (`elara_data`). When Data Saver is on, a non-forced
+    call skips the network check and download, does **not** touch
+    `last_check_ms`, and sets the state to `Paused` (unless the state is
+    `Checking`/`Downloading`/`ReadyToInstall`, handled above). Manual
+    `force = true` (Check now) bypasses Data Saver for that attempt, including
+    its resulting download. `MainViewModel.setDataSaver(...)` calls
+    `checkForUpdates(force = false)` after saving, so turning Data Saver on
+    immediately yields `Paused` and turning it off immediately runs an auto
+    check when the interval allows; the next app start/resume also retries.
+    Metered connections without Data Saver do not block auto-download.
   - Non-forced checks run only when `now - last_check_ms >= CHECK_INTERVAL_MS`
     (**6 hours**). `last_check_ms` lives in a new `SharedPreferences` file
     `elara_updates` (key `last_check_ms`); `elara_settings` is untouched.
   - Every completed attempt (up-to-date, update found, or failure) records
     `last_check_ms`; `force = true` ignores the interval.
-  - A check is ignored while the state is `Checking`, `Downloading`, or
-    `ReadyToInstall` (so a verified pending update is never overwritten); a
-    single in-flight guard prevents overlapping checks/downloads.
 - **Check → download flow (automatic):**
   1. `Checking` → fetch + parse + version compare.
   2. Not newer / no release → `UpToDate`.
@@ -213,8 +231,15 @@ sealed interface UpdateState {
   3. All checks pass → `ReadyToInstall(release, apkPath)`.
 - **Startup recovery:** on init, the manager inspects `filesDir/updates/`:
   - if `pending.json` parses and its `Elara-<version>.apk` exists and passes
-    §6.2 verification → `ReadyToInstall` without network;
-  - anything invalid, partial, or with `versionCode <= installed` is deleted;
+    §6.2 verification (its `versionCode > installed`) → `ReadyToInstall`
+    without network;
+  - if `pending.json` parses and its release is no longer newer than the
+    installed build (the pending APK's `versionCode <= installed`, i.e. that
+    update has just been installed) → delete the pending artifacts and set
+    `UpToDate` with **no** network call, so the first launch after updating
+    reads "You're on the latest version." even inside the 6 h throttle;
+  - anything else invalid or partial is deleted and the state stays `Idle`
+    (the normal launch check then applies);
   - stale files for other versions are removed (single pending update at a
     time). After a successful update, the next launch deletes the old APK
     automatically.
@@ -257,7 +282,9 @@ sealed interface UpdateState {
 ### 6.4 UI and wiring
 
 - **`MainViewModel`:** exposes `val updateState: StateFlow<UpdateState>` from
-  `UpdateManager` and `fun checkForUpdates(force: Boolean = false)`.
+  `UpdateManager` and `fun checkForUpdates(force: Boolean = false)`;
+  `setDataSaver(...)` keeps persisting as today and then calls
+  `checkForUpdates(force = false)` so Data Saver changes take effect at once.
 - **`MainActivity`:** calls `viewModel.checkForUpdates()` on create and in
   `onResume()` (both non-forced; throttling lives in the manager).
 - **`MainScaffold`:** collects `updateState` at the root `Box` (so it overlays
@@ -281,6 +308,7 @@ sealed interface UpdateState {
     - `Idle` → "Update checks run automatically."
     - `Checking` → "Checking for updates…"
     - `UpToDate` → "You're on the latest version."
+    - `Paused` → "Updates paused — Data Saver is on."
     - `Downloading` → "Downloading Elara `<version>`… `<pct>`%"
     - `ReadyToInstall` → "Elara `<version>` is ready to install."
     - `Failed` → the failure message;
@@ -322,7 +350,12 @@ sealed interface UpdateState {
      skips network while `force` bypasses; failure → `Failed`; check ignored
      while `Checking`/`Downloading`/`ReadyToInstall`; digest mismatch or
      verifier rejection → `Failed` with artifacts deleted; startup recovery of
-     a verified pending APK; stale/partial file cleanup; progress mapping.
+     a verified pending APK; startup recovery sets `UpToDate` without network
+     when the pending APK is now `<= installed`; stale/partial file cleanup;
+     progress mapping; Data Saver on → non-forced call sets `Paused` without
+     network and without touching `last_check_ms`; `force` bypasses Data Saver
+     and downloads; `ReadyToInstall` survives Data Saver on; Data Saver off
+     lets the next automatic call run normally.
 - **Build gates (release task):**
   - `.\gradlew.bat --console=plain testDebugUnitTest assembleRelease assembleDebug`
     succeeds; `:app:verifyReleaseDex` passes with no new keep-rule/gate entries.
@@ -351,9 +384,14 @@ sealed interface UpdateState {
      re-hit GitHub.
   8. A tampered APK (wrong digest) or an APK signed with a different key is
      rejected and never reaches the installer.
-  9. Light Aura and Midnight Aura rendering of the dialog and UPDATES card,
-     large font scale, and an update finishing while the full-screen player /
-     lyrics are open (dialog overlays, playback unaffected before install).
+  9. Data Saver on: launch/resume skips GitHub and the UPDATES card shows
+     "Updates paused — Data Saver is on."; **Check now** still checks,
+     downloads and offers Install; turning Data Saver off triggers an automatic
+     check when the 6 h interval allows; an already ready update stays
+     installable while Data Saver is on.
+  10. Light Aura and Midnight Aura rendering of the dialog and UPDATES card,
+      large font scale, and an update finishing while the full-screen player /
+      lyrics are open (dialog overlays, playback unaffected before install).
 
 ## 8. Release and rollout
 
@@ -392,3 +430,12 @@ sealed interface UpdateState {
    `Piroman09/Elara` releases.
 8. **Scope:** new `REQUEST_INSTALL_PACKAGES` permission and a FileProvider are
    the only manifest additions; no new Gradle dependencies.
+9. **Post-update startup:** startup recovery that discards a pending APK whose
+   `versionCode <= installed` sets `UpToDate` with no network call, so the
+   first launch after updating reads "You're on the latest version." even
+   inside the 6 h throttle.
+10. **Data Saver:** automatic checks/downloads pause while Data Saver is on
+    (`Paused` state; manual **Check now** overrides for that attempt; in-flight
+    and ready updates are unaffected; toggling Data Saver off triggers an
+    automatic check). Metered connections without Data Saver do not block
+    auto-download.
