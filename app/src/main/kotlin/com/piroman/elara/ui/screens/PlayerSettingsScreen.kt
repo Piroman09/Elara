@@ -32,16 +32,23 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.SystemUpdate
+import com.piroman.elara.BuildConfig
 import com.piroman.elara.data.model.SpeedMode
 import com.piroman.elara.data.model.ThemeMode
+import com.piroman.elara.data.update.UpdateInstaller
+import com.piroman.elara.data.update.UpdateState
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,12 +62,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.AuraAmbientBackground
 import com.piroman.elara.ui.components.AuraLargeTitle
 import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraAccentSoft
 import com.piroman.elara.ui.theme.AuraAccentText
+import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraOnAccent
 import com.piroman.elara.ui.theme.AuraOutline
 import com.piroman.elara.ui.theme.AuraSurface
@@ -71,8 +80,8 @@ import com.piroman.elara.ui.theme.AuraTextTertiary
 /**
  * Player Settings screen: grouped cards on the Aura canvas.
  *
- * Sections: APPEARANCE (theme), PLAYBACK (autoplay, smart shuffle, fade out, equalizer)
- * and NETWORK (data saver).
+ * Sections: APPEARANCE (theme), PLAYBACK (autoplay, smart shuffle, fade out, equalizer),
+ * NETWORK (data saver) and UPDATES (app updater).
  * Each card has rounded corners and a 1 dp outline, and rows carry an
  * icon circle, title, description and a control.
  */
@@ -292,6 +301,12 @@ fun PlayerSettingsScreen(
                         )
                     }
                 }
+
+                item { Spacer(modifier = Modifier.height(24.dp)) }
+
+                item { SectionHeader("UPDATES") }
+
+                item { UpdateCard(viewModel = viewModel) }
 
                 // Which build is actually installed. This app is sideloaded, so
                 // there is no store to tell you — and a fix that "isn't there" is
@@ -577,4 +592,102 @@ private fun DividerLine() {
             .height(1.dp)
             .background(AuraOutline)
     )
+}
+
+@Composable
+private fun UpdateCard(viewModel: MainViewModel) {
+    val context = LocalContext.current
+    val state by viewModel.updateState.collectAsState()
+    val current = state
+    val checkEnabled = current !is UpdateState.Checking &&
+        current !is UpdateState.Downloading &&
+        current !is UpdateState.ReadyToInstall
+
+    SettingsCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconPill(Icons.Default.SystemUpdate)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "App updates",
+                        color = AuraTextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Elara ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                        color = AuraTextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = updateStatusText(current),
+                color = if (current is UpdateState.Failed) AuraError else AuraTextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { viewModel.checkForUpdates(force = true) },
+                    enabled = checkEnabled
+                ) {
+                    Text(
+                        text = "Check now",
+                        color = if (checkEnabled) AuraAccentText else AuraTextTertiary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (current is UpdateState.ReadyToInstall) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { UpdateInstaller.install(context, current.apkPath) },
+                        shape = RoundedCornerShape(999.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AuraAccent,
+                            contentColor = AuraOnAccent
+                        )
+                    ) {
+                        Text("Install", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One line of UPDATES-card status copy per manager state. Pure so the exact
+ * strings (and the percent rounding) can be pinned by a JVM test.
+ */
+internal fun updateStatusText(state: UpdateState): String = when (state) {
+    UpdateState.Idle -> "Update checks run automatically."
+    UpdateState.Checking -> "Checking for updates…"
+    UpdateState.UpToDate -> "You're on the latest version."
+    UpdateState.Paused -> "Updates paused — Data Saver is on."
+    is UpdateState.Downloading ->
+        "Downloading Elara ${state.release.versionName}… ${(state.progress * 100f).roundToInt()}%"
+    is UpdateState.ReadyToInstall -> "Elara ${state.release.versionName} is ready to install."
+    is UpdateState.Failed -> state.message
 }

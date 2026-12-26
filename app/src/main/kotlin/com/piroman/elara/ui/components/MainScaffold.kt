@@ -376,5 +376,8 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                 )
             }
         }
+
+        // Layer 3: "Update ready" dialog, above the shell and full-screen player.
+        UpdateReadyHost(viewModel = viewModel)
     }
 }
