@@ -2,6 +2,7 @@ package com.piroman.elara.ui.components
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -10,11 +11,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -29,6 +34,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -57,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -380,6 +387,8 @@ fun FullScreenPlayer(
                             lyrics = lyrics,
                             activeLineState = activeLineState,
                             isLoading = lyricsLoading,
+                            durationMs = durationMs,
+                            onSeek = { viewModel.seekTo(it) },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -660,6 +669,8 @@ private fun LyricsStage(
     lyrics: List<LyricLine>,
     activeLineState: State<Int>,
     isLoading: Boolean,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -667,6 +678,17 @@ private fun LyricsStage(
     val reducedMotion = rememberReducedMotion()
     val fallbackHeightPx = with(LocalDensity.current) {
         (32.sp.toPx() + 24.dp.toPx()).toInt()
+    }
+    // Manual browsing pauses follow; it resumes on a line tap or the pill.
+    // `followActive` resets to true on entering lyrics mode (the Crossfade
+    // disposes this branch when lyrics close) and on track change
+    // (`key(activeTrack.id)` recreates this composable).
+    val scope = rememberCoroutineScope()
+    var followActive by remember { mutableStateOf(true) }
+    val isDragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(isDragged) { if (isDragged) followActive = false }
+    val showCurrentLine by remember(lyrics, activeLineState, followActive) {
+        derivedStateOf { !followActive && activeLineState.value in lyrics.indices }
     }
 
     // Each scroll runs in its own child coroutine: LazyListState's scroll mutex
@@ -687,7 +709,7 @@ private fun LyricsStage(
         snapshotFlow { activeLineState.value }
             .drop(1)
             .collect { idx ->
-                if (idx in lyrics.indices) {
+                if (idx in lyrics.indices && followActive) {
                     launch {
                         withFrameNanos { }
                         listState.centreOnItem(idx, animate = !reducedMotion, fallbackHeightPx)
@@ -719,45 +741,104 @@ private fun LyricsStage(
                     textAlign = TextAlign.Center
                 )
             }
-            else -> LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().lyricsEdgeFade(),
-                contentPadding = PaddingValues(vertical = edgeInset)
-            ) {
-                itemsIndexed(
-                    items = lyricsKeyed,
-                    key = { _, item -> item.second },
-                    contentType = { _, _ -> "lyric" }
-                ) { index, item ->
-                    val line = item.first
-                    val lineState = lyricLineState(index, activeLineState.value)
-                    val isActive = lineState == LyricLineState.ACTIVE
-                    Text(
-                        text = line.text,
-                        color = when (lineState) {
-                            LyricLineState.ACTIVE ->
-                                Color.White.copy(alpha = LyricsStyle.ActiveAlpha)
-                            LyricLineState.UPCOMING ->
-                                Color.White.copy(alpha = LyricsStyle.UpcomingAlpha)
-                            LyricLineState.PAST ->
-                                Color.White.copy(alpha = LyricsStyle.PastAlpha)
-                        }, // on artwork
-                        fontSize = if (isActive) 26.sp else 20.sp,
-                        lineHeight = if (isActive) 32.sp else 27.sp,
-                        fontWeight = when (lineState) {
-                            LyricLineState.ACTIVE -> FontWeight.ExtraBold
-                            LyricLineState.UPCOMING -> FontWeight.SemiBold
-                            LyricLineState.PAST -> FontWeight.Medium
-                        },
-                        letterSpacing = if (isActive) (-0.3).sp else 0.sp,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
-                            .padding(vertical = 12.dp)
-                    )
+            else -> {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().lyricsEdgeFade(),
+                    contentPadding = PaddingValues(vertical = edgeInset)
+                ) {
+                    itemsIndexed(
+                        items = lyricsKeyed,
+                        key = { _, item -> item.second },
+                        contentType = { _, _ -> "lyric" }
+                    ) { index, item ->
+                        val line = item.first
+                        val lineState = lyricLineState(index, activeLineState.value)
+                        val isActive = lineState == LyricLineState.ACTIVE
+                        Text(
+                            text = line.text,
+                            color = when (lineState) {
+                                LyricLineState.ACTIVE ->
+                                    Color.White.copy(alpha = LyricsStyle.ActiveAlpha)
+                                LyricLineState.UPCOMING ->
+                                    Color.White.copy(alpha = LyricsStyle.UpcomingAlpha)
+                                LyricLineState.PAST ->
+                                    Color.White.copy(alpha = LyricsStyle.PastAlpha)
+                            }, // on artwork
+                            fontSize = if (isActive) 26.sp else 20.sp,
+                            lineHeight = if (isActive) 32.sp else 27.sp,
+                            fontWeight = when (lineState) {
+                                LyricLineState.ACTIVE -> FontWeight.ExtraBold
+                                LyricLineState.UPCOMING -> FontWeight.SemiBold
+                                LyricLineState.PAST -> FontWeight.Medium
+                            },
+                            letterSpacing = if (isActive) (-0.3).sp else 0.sp,
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClickLabel = "Jump to this line") {
+                                    followActive = true
+                                    onSeek(lyricSeekTargetMs(line.time, durationMs))
+                                    scope.launch {
+                                        withFrameNanos { }
+                                        listState.centreOnItem(index, animate = !reducedMotion, fallbackHeightPx)
+                                    }
+                                }
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(vertical = 12.dp)
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showCurrentLine,
+                    enter = fadeIn(tween(Motion.Standard)),
+                    exit = fadeOut(tween(Motion.Quick)),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+                ) {
+                    CurrentLinePill(onClick = {
+                        followActive = true
+                        val idx = activeLineState.value
+                        if (idx in lyrics.indices) {
+                            scope.launch {
+                                withFrameNanos { }
+                                listState.centreOnItem(idx, animate = !reducedMotion, fallbackHeightPx)
+                            }
+                        }
+                    })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CurrentLinePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = "Jump to current line", onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .auraGlass(RoundedCornerShape(50), onArt = true)
+                .height(36.dp)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                Icons.Default.MyLocation,
+                contentDescription = null,
+                tint = Color.White, // on artwork
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Current line",
+                color = Color.White, // on artwork
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

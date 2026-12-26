@@ -36,4 +36,13 @@ class LyricsStyleTest {
         assertEquals(LyricLineState.UPCOMING, lyricLineState(0, -1))
         assertEquals(LyricLineState.UPCOMING, lyricLineState(4, -1))
     }
+
+    @Test
+    fun `seek target clamps synthetic or out-of-range timestamps to the song`() {
+        assertEquals(12_340L, lyricSeekTargetMs(12.34f, 180_000L))
+        assertEquals(180_000L, lyricSeekTargetMs(999f, 180_000L)) // past end clamps to duration
+        assertEquals(0L, lyricSeekTargetMs(-3f, 180_000L)) // negative clamps to 0
+        assertEquals(185_000L, lyricSeekTargetMs(185f, 0L)) // unknown duration: raw non-negative ms
+        assertEquals(0L, lyricSeekTargetMs(0f, 180_000L))
+    }
 }

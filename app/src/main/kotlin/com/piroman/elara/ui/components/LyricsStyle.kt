@@ -27,3 +27,13 @@ internal fun lyricLineState(index: Int, activeIndex: Int): LyricLineState = when
     index == activeIndex -> LyricLineState.ACTIVE
     else -> LyricLineState.UPCOMING
 }
+
+/**
+ * Seek target for tapping a lyric line. Plain (unsynced) lyrics carry synthetic
+ * timestamps that can run past the song, so clamp to the duration when known;
+ * with duration <= 0 keep the raw non-negative millisecond value.
+ */
+internal fun lyricSeekTargetMs(timeSeconds: Float, durationMs: Long): Long {
+    val raw = (timeSeconds * 1000f).toLong().coerceAtLeast(0L)
+    return if (durationMs > 0L) raw.coerceAtMost(durationMs) else raw
+}
