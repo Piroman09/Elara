@@ -37,6 +37,8 @@ import com.piroman.elara.data.source.SourceSetting
 import com.piroman.elara.data.history.MonthAggregate
 import com.piroman.elara.data.history.WrappedStatsManager
 import com.piroman.elara.data.stats.ListeningStatsManager
+import com.piroman.elara.data.update.UpdateManager
+import com.piroman.elara.data.update.UpdateState
 import com.piroman.elara.data.network.SpotifyPlaylistImporter
 import com.piroman.elara.data.network.YouTubeMusicApi
 import com.piroman.elara.playback.PlaybackManager
@@ -64,6 +66,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         StartupTiming.measure("MusicRepository.init") { MusicRepository() }
     private val playbackManager = PlaybackManager.getInstance(application)
     private val downloadManager = DownloadManager.getInstance(application)
+    private val updateManager = UpdateManager.getInstance(application)
     private val playlistManager = PlaylistManager.getInstance(application)
     private val sourcePreferences = SourcePreferences.getInstance(application)
     private val dataSaverPrefs = DataSaverPreferences.getInstance(application)
@@ -118,6 +121,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDataSaver(enabled: Boolean) {
         dataSaverPrefs.set(enabled)
+        // Update Data Saver effect immediately: on -> Paused (unless an update is
+        // in flight/ready), off -> run an automatic check when the interval allows.
+        updateManager.checkForUpdates()
+    }
+
+    /** Current state of the in-app GitHub updater. */
+    val updateState: StateFlow<UpdateState> = updateManager.state
+
+    /** Runs an update check; [force] is the user's explicit "Check now". */
+    fun checkForUpdates(force: Boolean = false) {
+        updateManager.checkForUpdates(force)
     }
 
     /** Slowed / Normal / Nightcore playback mode. See [SpeedMode]. */

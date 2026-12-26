@@ -49,10 +49,13 @@ class MainActivity : ComponentActivity() {
      * Safe on a cold start: the ViewModel is created here if composition has not
      * got to it yet, `init` kicks off the first batch, and the staleness check
      * then declines to fetch a second time.
+     *
+     * It also nudges the update manager (non-forced — throttling and Data Saver live there).
      */
     override fun onResume() {
         super.onResume()
         viewModel.refreshHomeIfStale()
+        viewModel.checkForUpdates()
     }
 
     /**
@@ -82,6 +85,9 @@ class MainActivity : ComponentActivity() {
         installCrashLogger()
 
         requestNotificationPermission()
+
+        // Non-forced: the 6 h throttle and Data Saver rules live in UpdateManager.
+        viewModel.checkForUpdates()
 
         setContent {
             val mode by viewModel.themeMode.collectAsState()
