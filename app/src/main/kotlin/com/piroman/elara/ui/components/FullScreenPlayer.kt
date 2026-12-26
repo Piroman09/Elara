@@ -12,8 +12,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,22 +54,28 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,11 +83,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.piroman.elara.data.model.LyricLine
 import com.piroman.elara.playback.RepeatMode as PlaybackRepeatMode
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraError
+import com.piroman.elara.ui.theme.AuraGlassBorder
 import com.piroman.elara.ui.theme.AuraMenu
 import com.piroman.elara.ui.theme.AuraOnArtInk
 import com.piroman.elara.ui.theme.AuraShadow
@@ -87,6 +99,8 @@ import com.piroman.elara.ui.theme.AuraType
 import com.piroman.elara.ui.theme.LocalAuraPalette
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.ui.theme.rememberArtworkColors
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -144,17 +158,26 @@ fun FullScreenPlayer(
         tween(240, easing = Motion.StandardEasing),
         label = "paneEnter"
     )
+    val lyricsScrimAlpha by animateFloatAsState(
+        targetValue = if (showLyrics) LyricsStyle.ScrimAlpha else 0f,
+        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+        label = "lyricsScrim"
+    )
 
     // The player is an overlay, not a navigation destination, so the system
     // back gesture would otherwise pop the screen *behind* it and leave the
     // player stranded on top of the previous destination.
     //
-    // The queue is a layer *inside* the player, so back has to unwind it first —
-    // a single handler would throw away the queue and the player together. The
-    // two are mutually exclusive rather than stacked, because only the
-    // last-registered *enabled* handler ever receives the event.
-    BackHandler(enabled = isQueueOpen) { viewModel.setQueueOpen(false) }
-    BackHandler(enabled = !isQueueOpen) { onDismiss() }
+    // Back unwinds one layer at a time: the queue layer first, then lyrics
+    // mode, then the player itself. A single handler for the queue would throw
+    // away both the queue and the player together.
+    BackHandler(enabled = true) {
+        when {
+            isQueueOpen -> viewModel.setQueueOpen(false)
+            showLyrics -> showLyrics = false
+            else -> onDismiss()
+        }
+    }
 
     // Derived, not remembered-on-position. `derivedStateOf` recomputes lazily
     // and — the important part — only notifies when the *computed value*
@@ -193,6 +216,13 @@ fun FullScreenPlayer(
                 )
             )
         )
+        if (lyricsScrimAlpha > 0f) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = lyricsScrimAlpha)) // on artwork
+            )
+        }
 
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -210,29 +240,52 @@ fun FullScreenPlayer(
                         modifier = Modifier.size(24.dp)
                     )
                 }
-                if (activeTrack.album.isNotBlank()) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "FROM ALBUM",
-                            style = AuraType.Eyebrow,
-                            color = Color.White.copy(alpha = 0.7f), // on artwork
-                            maxLines = 1
-                        )
-                        Text(
-                            text = activeTrack.album,
-                            color = Color.White, // on artwork
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
+                when {
+                    showLyrics -> {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "LYRICS",
+                                style = AuraType.Eyebrow,
+                                color = Color.White.copy(alpha = 0.7f), // on artwork
+                                maxLines = 1
+                            )
+                            Text(
+                                text = activeTrack.title,
+                                color = Color.White, // on artwork
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
-                } else {
-                    Spacer(Modifier.weight(1f))
+                    activeTrack.album.isNotBlank() -> {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "FROM ALBUM",
+                                style = AuraType.Eyebrow,
+                                color = Color.White.copy(alpha = 0.7f), // on artwork
+                                maxLines = 1
+                            )
+                            Text(
+                                text = activeTrack.album,
+                                color = Color.White, // on artwork
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    else -> Spacer(Modifier.weight(1f))
                 }
                 // A dropdown anchors to its parent, so it gets its own Box around
                 // the button. As a direct child of the full-width row it opened
@@ -315,70 +368,66 @@ fun FullScreenPlayer(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Cross-faded rather than swapped instantly. Both panes fill the
-            // same square, and that is what makes this clean — a cross-fade
-            // between children of different sizes re-lays-out mid-transition
-            // and reads as a jump, not a fade.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.78f)
-                    .aspectRatio(1f)
-                    .graphicsLayer {
-                        scaleX = paneScale
-                        scaleY = paneScale
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Crossfade(
-                    targetState = showLyrics,
-                    animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
-                    label = "playerPane"
-                ) { lyricsMode ->
-                    if (lyricsMode) {
-                        LyricsPane(
+            Crossfade(
+                targetState = showLyrics,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                label = "playerStage"
+            ) { lyricsMode ->
+                if (lyricsMode) {
+                    key(activeTrack.id) {
+                        LyricsStage(
                             lyrics = lyrics,
                             activeLineState = activeLineState,
                             isLoading = lyricsLoading,
                             modifier = Modifier.fillMaxSize()
-                                .auraGlass(RoundedCornerShape(20.dp), onArt = true)
-                                .padding(16.dp)
                         )
-                    } else {
-                        TrackArtwork(
-                            url = activeTrack.albumArt,
-                            modifier = Modifier.fillMaxSize()
-                                .shadow(
-                                    18.dp,
-                                    RoundedCornerShape(20.dp),
-                                    ambientColor = AuraShadow,
-                                    spotColor = AuraShadow
-                                ),
-                            cornerRadius = 20.dp
+                    }
+                } else {
+                    // Artwork branch, reproducing the 1.18 stage in the weighted slot.
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.78f)
+                                .aspectRatio(1f)
+                                .graphicsLayer {
+                                    scaleX = paneScale
+                                    scaleY = paneScale
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            TrackArtwork(
+                                url = activeTrack.albumArt,
+                                modifier = Modifier.fillMaxSize()
+                                    .shadow(
+                                        18.dp,
+                                        RoundedCornerShape(20.dp),
+                                        ambientColor = AuraShadow,
+                                        spotColor = AuraShadow
+                                    ),
+                                cornerRadius = 20.dp
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        // Live spectrum driven by the audio tap in the player's sink. The
+                        // bars live in their own composable so the 60 fps draw loop never
+                        // touches this file's other state. Height deliberately small: it
+                        // should read as the song breathing, not a screensaver.
+                        LiveSpectrumBars(
+                            tapper = viewModel.spectrumTapper,
+                            isPlaying = isPlaying,
+                            accentColor = Color.White, // on artwork
+                            reducedMotion = rememberReducedMotion(),
+                            modifier = Modifier.fillMaxWidth().height(36.dp)
                         )
+                        Spacer(Modifier.height(14.dp))
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Live spectrum driven by the audio tap in the player's sink. The
-            // bars live in their own composable so the 60 fps draw loop never
-            // touches this file's other state. Height deliberately small: it
-            // should read as the song breathing, not a screensaver.
-            val reducedMotion = rememberReducedMotion()
-            LiveSpectrumBars(
-                tapper = viewModel.spectrumTapper,
-                isPlaying = isPlaying,
-                accentColor = Color.White, // on artwork
-                reducedMotion = reducedMotion,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -511,12 +560,30 @@ fun FullScreenPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { showLyrics = !showLyrics }) {
-                    Icon(
-                        imageVector = Icons.Default.Lyrics,
-                        contentDescription = "Lyrics",
-                        tint = if (showLyrics) AuraAccent else Color.White, // on artwork
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .then(
+                                if (showLyrics) {
+                                    Modifier
+                                        .background(
+                                            Color.White.copy(alpha = 0.16f), // on artwork
+                                            CircleShape
+                                        )
+                                        .border(1.dp, AuraGlassBorder, CircleShape)
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lyrics,
+                            contentDescription = if (showLyrics) "Hide lyrics" else "Show lyrics",
+                            tint = Color.White, // on artwork
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 IconButton(onClick = { viewModel.setQueueOpen(true) }) {
                     Icon(
@@ -589,96 +656,161 @@ private fun PlayerSystemBars(background: Color) {
 private val SleepTimerOptions = listOf<Int?>(null, 5, 15, 30, 45, 60)
 
 @Composable
-private fun LyricsPane(
-    lyrics: List<com.piroman.elara.data.model.LyricLine>,
+private fun LyricsStage(
+    lyrics: List<LyricLine>,
     activeLineState: State<Int>,
     isLoading: Boolean,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
-
-    // Lazy keys: identity **plus an occurrence suffix**, never the bare id.
-    //
-    // The id here is the line's timestamp (see the LRC parsers), and two lines
-    // can share one: bilingual LRC files carry the original and the translation
-    // under the same `[mm:ss.xx]` marker, and repeated markers appear in
-    // hand-edited files. A duplicate key crashes the list.
-    //
-    // Safe to re-key because `line.id` is used for nothing else — the active
-    // line is tracked by *index* (`activeLineState`), not looked up by id.
     val lyricsKeyed = remember(lyrics) { LazyKeys.withOccurrence(lyrics) { it.id } }
+    val reducedMotion = rememberReducedMotion()
+    val fallbackHeightPx = with(LocalDensity.current) {
+        (32.sp.toPx() + 24.dp.toPx()).toInt()
+    }
 
-    // Keep the active line in view. Reads the State rather than a plain Int, so
-    // the playback tick arrives here as a snapshot-flow emission instead of a
-    // recomposition of the pane. `snapshotFlow` already de-duplicates, so
-    // `distinctUntilChanged` is now redundant and has been dropped with it.
-    LaunchedEffect(listState, activeLineState) {
+    // Each scroll runs in its own child coroutine: LazyListState's scroll mutex
+    // cancels an interrupted scroll, and a cancelled child must never be able
+    // to kill this long-lived follow collector. The first emission is dropped
+    // because the initial placement below already centres the opening line.
+    LaunchedEffect(lyrics) {
+        if (lyrics.isEmpty()) return@LaunchedEffect
+        launch {
+            withFrameNanos { }
+            val initial = activeLineState.value
+            if (initial in lyrics.indices) {
+                listState.centreOnItem(initial, animate = false, fallbackHeightPx)
+            } else {
+                listState.scrollToItem(0)
+            }
+        }
         snapshotFlow { activeLineState.value }
+            .drop(1)
             .collect { idx ->
-                if (idx >= 0) {
-                    runCatching {
-                        listState.animateScrollToItem(
-                            index = (idx - 2).coerceAtLeast(0),
-                            scrollOffset = 0
-                        )
+                if (idx in lyrics.indices) {
+                    launch {
+                        withFrameNanos { }
+                        listState.centreOnItem(idx, animate = !reducedMotion, fallbackHeightPx)
                     }
                 }
             }
     }
 
-    if (isLoading) {
-        Box(
-            modifier = modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(
-                color = Color.White, // on artwork
-                strokeWidth = 3.dp
-            )
-        }
-    } else if (lyrics.isEmpty()) {
-        Box(
-            modifier = modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "No lyrics found for this track.",
-                color = Color.White.copy(alpha = 0.6f), // on artwork
-                fontSize = 15.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-    } else {
-        LazyColumn(
-            state = listState,
-            modifier = modifier.fillMaxSize()
-        ) {
-            itemsIndexed(
-                items = lyricsKeyed,
-                key = { _, item -> item.second },
-                contentType = { _, _ -> "lyric" }
-            ) { index, item ->
-                val line = item.first
-                // A plain swap instead of animateColorAsState + animateFloatAsState
-                // + Modifier.scale(). The scale was the expensive part: it wraps a
-                // full-width Text in its own graphics layer, and two rows
-                // rebuilt that layer on every active-line change. Bold + full
-                // opacity is just as legible at zero per-frame cost.
-                val isActive = index == activeLineState.value
-                Text(
-                    text = line.text,
-                    color = if (isActive) Color.White else Color.White.copy(alpha = 0.6f), // on artwork
-                    fontSize = if (isActive) 18.sp else 15.sp,
-                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+    BoxWithConstraints(modifier = modifier) {
+        val edgeInset = maxHeight * 0.4f
+        when {
+            isLoading -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = Color.White, // on artwork
+                    strokeWidth = 3.dp
                 )
+            }
+            lyrics.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "No lyrics found for this track.",
+                    color = Color.White.copy(alpha = LyricsStyle.EmptyAlpha), // on artwork
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+            else -> LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().lyricsEdgeFade(),
+                contentPadding = PaddingValues(vertical = edgeInset)
+            ) {
+                itemsIndexed(
+                    items = lyricsKeyed,
+                    key = { _, item -> item.second },
+                    contentType = { _, _ -> "lyric" }
+                ) { index, item ->
+                    val line = item.first
+                    val lineState = lyricLineState(index, activeLineState.value)
+                    val isActive = lineState == LyricLineState.ACTIVE
+                    Text(
+                        text = line.text,
+                        color = when (lineState) {
+                            LyricLineState.ACTIVE ->
+                                Color.White.copy(alpha = LyricsStyle.ActiveAlpha)
+                            LyricLineState.UPCOMING ->
+                                Color.White.copy(alpha = LyricsStyle.UpcomingAlpha)
+                            LyricLineState.PAST ->
+                                Color.White.copy(alpha = LyricsStyle.PastAlpha)
+                        }, // on artwork
+                        fontSize = if (isActive) 26.sp else 20.sp,
+                        lineHeight = if (isActive) 32.sp else 27.sp,
+                        fontWeight = when (lineState) {
+                            LyricLineState.ACTIVE -> FontWeight.ExtraBold
+                            LyricLineState.UPCOMING -> FontWeight.SemiBold
+                            LyricLineState.PAST -> FontWeight.Medium
+                        },
+                        letterSpacing = if (isActive) (-0.3).sp else 0.sp,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(vertical = 12.dp)
+                    )
+                }
             }
         }
     }
 }
+
+/**
+ * Puts [index]'s vertical centre at the viewport centre. Nearby lines use
+ * measured layout info; a far target is first landed near the centre using
+ * [fallbackHeightPx], then corrected against its measured height next frame.
+ */
+private suspend fun LazyListState.centreOnItem(
+    index: Int,
+    animate: Boolean,
+    fallbackHeightPx: Int
+) {
+    val viewport = layoutInfo.viewportSize.height
+    if (viewport <= 0) return
+    if (layoutInfo.visibleItemsInfo.none { it.index == index }) {
+        scrollToItem(index, -((viewport - fallbackHeightPx) / 2))
+        withFrameNanos { }
+    }
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    val delta = (item.offset + item.size / 2f) - viewport / 2f
+    if (kotlin.math.abs(delta) < 1f) return
+    if (animate) {
+        animateScrollBy(
+            delta,
+            tween(LyricsStyle.ScrollMillis, easing = Motion.StandardEasing)
+        )
+    } else {
+        scrollBy(delta)
+    }
+}
+
+/**
+ * Real alpha fade at the top/bottom 56 dp of the list: an offscreen layer and
+ * a vertical `DstIn` mask reveal whatever backdrop sits behind the stage.
+ */
+private fun Modifier.lyricsEdgeFade(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = (LyricsStyle.EdgeFadeDp.dp.toPx() / size.height.coerceAtLeast(1f))
+            .coerceIn(0f, 0.25f)
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                fade to Color.Black,
+                1f - fade to Color.Black,
+                1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 private fun formatTime(ms: Long): String {
     val totalSec = (ms / 1000).coerceAtLeast(0)
