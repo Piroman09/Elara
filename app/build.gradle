@@ -169,6 +169,15 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.19.0 (build 26) - Midnight Aura dark theme + full-screen lyrics.
+        // Runtime Aura palette swaps the unchanged light values for the dark
+        // aubergine/lilac set; System/Light/Dark selector in Player settings
+        // (default System, persisted as `theme_mode`), night launch window,
+        // palette-aware system bars. Lyrics become a full-screen stage over a
+        // 0.68 scrim: large left-aligned lines, auto-centred active line,
+        // tap-to-seek, manual browse + "Current line" pill, edge fades. No
+        // playback, queue or lyric parser/data changes.
+        //
         // 1.18.0 (build 25) — Aura redesign: light Apple Music-inspired UI across
         // every screen, Inter typography, ambient Home wash, artwork-derived
         // player gradient, glass shell/mini-player/transport/queue. UI-only: no
@@ -342,8 +351,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 25
-        versionName = "1.18.0"
+        versionCode = 26
+        versionName = "1.19.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
