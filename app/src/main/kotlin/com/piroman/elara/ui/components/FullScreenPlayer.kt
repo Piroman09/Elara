@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -50,6 +51,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,6 +92,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.piroman.elara.data.download.DownloadManager
+import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.model.LyricLine
 import com.piroman.elara.playback.RepeatMode as PlaybackRepeatMode
 import com.piroman.elara.ui.LazyKeys
@@ -106,6 +110,7 @@ import com.piroman.elara.ui.theme.AuraType
 import com.piroman.elara.ui.theme.LocalAuraPalette
 import com.piroman.elara.ui.theme.Motion
 import com.piroman.elara.ui.theme.rememberArtworkColors
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -471,6 +476,8 @@ fun FullScreenPlayer(
                 }
             }
 
+            PlayerDownloadProgress(trackId = activeTrack.id, states = viewModel.downloadStates)
+
             Spacer(modifier = Modifier.height(20.dp))
 
             // The seek bar and the elapsed-time label are the only things on
@@ -626,6 +633,65 @@ fun FullScreenPlayer(
             track = activeTrack,
             onDismiss = { showAddToPlaylist = false }
         )
+    }
+}
+
+/**
+ * Shows the active track's download progress under the player's title row.
+ *
+ * Collects the download-state flow itself so the 600 ms progress ticks
+ * recompose only this leaf and never the whole player; when the track is not
+ * downloading it returns before emitting, leaving the existing spacing intact.
+ */
+@Composable
+private fun PlayerDownloadProgress(
+    trackId: String,
+    states: StateFlow<Map<String, DownloadManager.State>>
+) {
+    val downloadStates by states.collectAsState()
+    val downloading = downloadStates[trackId] as? DownloadManager.State.Downloading ?: return
+
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Download,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Downloading",
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 12.sp,
+                maxLines = 1
+            )
+            Spacer(Modifier.width(10.dp))
+            AuraProgressBar(
+                progress = DownloadProgressFormat.fraction(downloading.progress),
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.28f),
+                modifier = Modifier.weight(1f).height(3.dp)
+            )
+            val label = DownloadProgressFormat.label(downloading.progress)
+            if (label != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    label,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.widthIn(min = 34.dp)
+                )
+            }
+        }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.download.DownloadManager
+import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.repository.MusicRepository
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.LazyKeys
@@ -52,6 +54,7 @@ import com.piroman.elara.ui.components.AddToPlaylistDialog
 import com.piroman.elara.ui.components.AuraAmbientBackground
 import com.piroman.elara.ui.components.AuraLargeTitle
 import com.piroman.elara.ui.components.AuraPillButton
+import com.piroman.elara.ui.components.AuraProgressBar
 import com.piroman.elara.ui.components.AuraSectionHeader
 import com.piroman.elara.ui.components.CategoryGrid
 import com.piroman.elara.ui.components.EqualizerBars
@@ -851,6 +854,7 @@ fun HomeTrackCard(
     val menuOpen = remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val haptics = LocalHapticFeedback.current
+    val downloading = downloadState as? DownloadManager.State.Downloading
 
     // The active card's border fades in and out with playback state instead of
     // popping. `animateColorAsState` is the stack guideline's own answer for a
@@ -929,6 +933,57 @@ fun HomeTrackCard(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .padding(8.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (downloading != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
+                                )
+                            )
+                    )
+                    AuraProgressBar(
+                        progress = DownloadProgressFormat.fraction(downloading.progress),
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.28f),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                    )
+                    val label = DownloadProgressFormat.label(downloading.progress)
+                    if (label != null) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Download,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Text(
+                                label,
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                             )
                         }
                     }
