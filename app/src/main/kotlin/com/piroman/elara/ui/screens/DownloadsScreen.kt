@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,20 +37,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.download.DownloadSizeFormat
+import com.piroman.elara.data.download.activeDownloads
 import com.piroman.elara.data.model.SongCountFormat
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.AuraAmbientBackground
 import com.piroman.elara.ui.components.AuraLargeTitle
+import com.piroman.elara.ui.components.AuraProgressBar
 import com.piroman.elara.ui.components.AuraRow
+import com.piroman.elara.ui.components.AuraSectionHeader
 import com.piroman.elara.ui.components.PlayShuffleRow
 import com.piroman.elara.ui.components.TrackContextMenu
 import com.piroman.elara.ui.theme.AuraAccent
 import com.piroman.elara.ui.theme.AuraAccentSoft
+import com.piroman.elara.ui.theme.AuraAccentText
 import com.piroman.elara.ui.theme.AuraDownload
 import com.piroman.elara.ui.theme.AuraError
 import com.piroman.elara.ui.theme.AuraOutline
@@ -88,6 +96,7 @@ fun DownloadsScreen(
     val downloadStates by viewModel.downloadStates.collectAsState()
 
     val tracks = remember(entries) { entries.map { it.track } }
+    val active = remember(downloadStates) { activeDownloads(downloadStates) }
     var menuOpen by remember { mutableStateOf<Track?>(null) }
     // Identity plus occurrence, never the bare id or the index — a lazy list
     // crashes outright on duplicate keys. Same rule as every other list.
@@ -120,6 +129,25 @@ fun DownloadsScreen(
                         "Downloads",
                         modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
                     )
+                }
+
+                if (active.isNotEmpty()) {
+                    item(key = "downloading-header") {
+                        AuraSectionHeader(text = "Downloading", bottomPadding = 10.dp)
+                    }
+                    items(
+                        items = active,
+                        key = { "downloading-${it.track.id}" },
+                        contentType = { "downloading" }
+                    ) { downloading ->
+                        DownloadingRow(
+                            track = downloading.track,
+                            progress = downloading.progress
+                        )
+                    }
+                    item(key = "downloading-gap") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
 
                 item(key = "summary") {
@@ -169,7 +197,7 @@ fun DownloadsScreen(
                     }
                 }
 
-                if (tracks.isEmpty()) {
+                if (tracks.isEmpty() && active.isEmpty()) {
                     item(key = "empty") {
                         Column(
                             modifier = Modifier
@@ -192,15 +220,15 @@ fun DownloadsScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Tap the download icon on any song to keep it " +
-                                    "available without a connection.",
+                                text = "Open the menu on any song and choose Download " +
+                                    "to keep it available without a connection.",
                                 color = AuraTextSecondary,
                                 textAlign = TextAlign.Center,
                                 fontSize = 13.sp
                             )
                         }
                     }
-                } else {
+                } else if (tracks.isNotEmpty()) {
                     item(key = "actions") {
                         PlayShuffleRow(
                             onPlay = { viewModel.playTrack(tracks.first(), tracks) },
@@ -260,6 +288,55 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadingRow(track: Track, progress: Float) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = track.title,
+                color = AuraTextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            DownloadProgressFormat.label(progress)?.let { label ->
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = label,
+                    color = AuraAccentText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                )
+            }
+        }
+        Text(
+            text = track.artist,
+            color = AuraTextSecondary,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        AuraProgressBar(
+            progress = DownloadProgressFormat.fraction(progress),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+        )
     }
 }
 
