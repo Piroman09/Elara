@@ -169,6 +169,18 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.20.0 (build 27) - In-app GitHub updater. Checks the public
+        // Piroman09/Elara releases feed on start/resume and on manual Check now
+        // (6 h throttle in `elara_updates` prefs), auto-downloads a newer
+        // Elara-<ver>.apk into app-private filesDir/updates, verifies the
+        // SHA-256 digest plus package, versionCode and signing certificate, and
+        // offers one-tap install through a non-exported FileProvider and
+        // Android's installer. Settings gains an UPDATES card (version/build,
+        // status, Check now, Install); an Aura "Update ready" dialog announces a
+        // finished download. Data Saver pauses automatic checks/downloads while
+        // Check now overrides. New REQUEST_INSTALL_PACKAGES permission; no new
+        // dependencies and no playback, queue, downloads, lyrics or theme changes.
+        //
         // 1.19.0 (build 26) - Midnight Aura dark theme + full-screen lyrics.
         // Runtime Aura palette swaps the unchanged light values for the dark
         // aubergine/lilac set; System/Light/Dark selector in Player settings
@@ -351,8 +363,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 26
-        versionName = "1.19.0"
+        versionCode = 27
+        versionName = "1.20.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
