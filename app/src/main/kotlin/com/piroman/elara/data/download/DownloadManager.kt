@@ -55,8 +55,12 @@ class DownloadManager private constructor(private val context: Context) {
     }
 
     sealed class State {
-        /** Progress in 0..1; negative = indeterminate (server sent no length). */
-        data class Downloading(val progress: Float) : State()
+        /**
+         * Progress in 0..1; negative = indeterminate (server sent no length).
+         * The [track] is carried so the Downloads list can show an active row
+         * before the file is indexed.
+         */
+        data class Downloading(val progress: Float, val track: Track) : State()
         object Done : State()
         data class Error(val message: String) : State()
     }
@@ -249,7 +253,7 @@ class DownloadManager private constructor(private val context: Context) {
      * Returns success only when the file is on disk and indexed.
      */
     private suspend fun doDownload(track: Track, resolveUrl: suspend (Track) -> String?): Result<Unit> {
-        setState(track.id, State.Downloading(-1f))
+        setState(track.id, State.Downloading(-1f, track))
         return try {
             val url = resolveUrl(track) ?: track.audioUrl
             diag("RESOLVED id=${track.id} url=${url.take(90)}")
@@ -339,6 +343,7 @@ class DownloadManager private constructor(private val context: Context) {
     }
 
     private suspend fun watchSystem(track: Track, downloadId: Long, final: File) {
+        setState(track.id, State.Downloading(-1f, track))
         savePending(Pending(downloadId, track, final.absolutePath))
         val query = android.app.DownloadManager.Query().setFilterById(downloadId)
 
@@ -355,7 +360,7 @@ class DownloadManager private constructor(private val context: Context) {
                     val totalIdx = c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
                     val bytes = c.getLong(bytesIdx)
                     val total = c.getLong(totalIdx)
-                    if (total > 0) setState(track.id, State.Downloading(bytes.toFloat() / total))
+                    if (total > 0) setState(track.id, State.Downloading(bytes.toFloat() / total, track))
                 } else when (status) {
                     android.app.DownloadManager.STATUS_SUCCESSFUL -> {
                         finalizeSystemDownload(track, downloadId, final)
@@ -534,7 +539,7 @@ class DownloadManager private constructor(private val context: Context) {
                             val pct = ((soFar * 100) / total).toInt()
                             if (pct >= lastPct + 5) {
                                 lastPct = pct
-                                setState(track.id, State.Downloading(soFar.toFloat() / total))
+                                setState(track.id, State.Downloading(soFar.toFloat() / total, track))
                             }
                         }
                     }
@@ -714,3 +719,17 @@ internal fun DownloadManager.Entry.repaired(): DownloadManager.Entry? {
 internal fun repairIndex(
     parsed: List<DownloadManager.Entry>?
 ): List<DownloadManager.Entry> = parsed.orEmpty().mapNotNull { it.repaired() }
+
+/**
+ * The downloads currently in progress, in the order they were started.
+ *
+ * Map order is start order because `setState` copies the state map into a
+ * `LinkedHashMap`, and an update to an existing track replaces its value in
+ * place rather than moving it. Each active track appears once because the map is
+ * keyed by track id — the Downloads list can render this directly without
+ * deduplicating.
+ */
+internal fun activeDownloads(
+    states: Map<String, DownloadManager.State>
+): List<DownloadManager.State.Downloading> =
+    states.values.filterIsInstance<DownloadManager.State.Downloading>()
