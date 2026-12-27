@@ -169,6 +169,22 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.21.0 (build 28) - Download progress. Every song that is downloading
+        // now shows live progress where it appears: list rows (Search, playlist
+        // detail, Browse) replace their source line with a 3 dp bar and whole
+        // percent, Home cards add a bottom-edge bar and on-artwork percent pill,
+        // the full-screen player shows a labelled "Downloading" bar under the
+        // artist (artwork and lyrics modes), the overflow menu says
+        // "Downloading… N%", and the Downloads screen gains a "Downloading"
+        // section above the saved summary (title, artist, bar, percent; start
+        // order). Unknown totals show an indeterminate bar and no percent; a
+        // system download resumed after an app restart reappears immediately;
+        // reduced motion keeps the indeterminate bar static. The Downloads
+        // empty-state copy now points at the menu ("Download") instead of a
+        // non-existent icon, and the unused DownloadButton.kt is removed. No
+        // new dependencies and no data-format, manifest, playback or theme
+        // changes.
+        //
         // 1.20.0 (build 27) - In-app GitHub updater. Checks the public
         // Piroman09/Elara releases feed on start/resume and on manual Check now
         // (6 h throttle in `elara_updates` prefs), auto-downloads a newer
@@ -363,8 +379,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 27
-        versionName = "1.20.0"
+        versionCode = 28
+        versionName = "1.21.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
