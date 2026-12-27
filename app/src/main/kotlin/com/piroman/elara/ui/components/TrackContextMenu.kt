@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.piroman.elara.data.download.DownloadManager
+import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.AuraDownload
@@ -145,14 +146,30 @@ fun ColumnScope.TrackContextMenuItems(
 
     when {
         downloadState is DownloadManager.State.Downloading -> {
+            val label = DownloadProgressFormat.label(downloadState.progress)
+            val fraction = DownloadProgressFormat.fraction(downloadState.progress)
             DropdownMenuItem(
-                text = { Text("Downloading…", color = AuraTextSecondary) },
-                leadingIcon = {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = AuraTextPrimary
+                text = {
+                    Text(
+                        if (label != null) "Downloading… $label" else "Downloading…",
+                        color = AuraTextSecondary
                     )
+                },
+                leadingIcon = {
+                    if (fraction != null) {
+                        CircularProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = AuraTextPrimary
+                        )
+                    } else {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = AuraTextPrimary
+                        )
+                    }
                 },
                 // Deliberately inert: there is nothing to cancel yet, and
                 // dismissing would only hide the progress it exists to show.

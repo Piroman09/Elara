@@ -242,6 +242,7 @@ fun SearchTrackItem(
     isDownloaded: Boolean = false
 ) {
     val menuOpen = remember { mutableStateOf(false) }
+    val downloading = downloadState as? DownloadManager.State.Downloading
 
     // Long-press is the shortcut this row was missing. The overflow button
     // stays as well: long-press alone is undiscoverable, so removing the
@@ -251,6 +252,7 @@ fun SearchTrackItem(
         title = track.title,
         subtitle = track.artist,
         extraLine = if (showSource) track.source.label else null,
+        progress = downloading?.progress,
         artworkUrl = track.albumArt,
         artworkSize = 44.dp,
         artworkCornerRadius = 8.dp,
