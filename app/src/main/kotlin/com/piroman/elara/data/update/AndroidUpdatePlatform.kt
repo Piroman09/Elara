@@ -42,6 +42,13 @@ internal class AndroidUpdatePlatform(context: Context) : UpdatePlatform {
         .callTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    // Binary downloads can legitimately take far longer than a metadata request
+    // on slow connections; rely on the read timeout for stalls instead of a total cap.
+    private val downloadClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
     override fun lastCheckMs(): Long = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
 
     override fun setLastCheckMs(value: Long) {
@@ -77,7 +84,7 @@ internal class AndroidUpdatePlatform(context: Context) : UpdatePlatform {
                 .header("User-Agent", USER_AGENT_PREFIX + currentVersionName)
                 .get()
                 .build()
-            client.newCall(request).execute().use { response ->
+            downloadClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use false
                 val body = response.body ?: return@use false
                 dest.parentFile?.mkdirs()
