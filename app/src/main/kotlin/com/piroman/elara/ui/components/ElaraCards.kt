@@ -1,0 +1,286 @@
+package com.piroman.elara.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.piroman.elara.data.model.Track
+import com.piroman.elara.data.repository.MusicRepository
+import com.piroman.elara.ui.theme.ElaraTheme
+import com.piroman.elara.ui.theme.FallbackArtworkColors
+import com.piroman.elara.ui.theme.rememberArtworkColors
+
+private val TopPickFooterFallback = Color(0xFF6A2F3C)
+
+/** Darkens a footer colour until white text reaches WCAG AA (4.5:1). */
+private fun darkenToWhiteContrast(color: Color): Color {
+    var out = color
+    repeat(24) {
+        val contrast = 1.05 / (out.luminance() + 0.05)
+        if (contrast >= 4.5) return out
+        out = lerp(out, Color.Black, 0.10f)
+    }
+    return out
+}
+
+@Composable
+private fun rememberTopPickFooterColor(image: String?): Color {
+    val art = rememberArtworkColors(image)
+    return remember(art, image) {
+        if (image.isNullOrBlank() || art == FallbackArtworkColors) {
+            TopPickFooterFallback
+        } else {
+            darkenToWhiteContrast(art.bottom)
+        }
+    }
+}
+
+/**
+ * 260×357 Top Pick card: 270 dp artwork over an 87 dp solid-colour footer with
+ * white title + 82% meta (spec §6). Footer colour is darkened artwork or the
+ * measured fallback when artwork is missing.
+ */
+@Composable
+fun ElaraTopPickCard(
+    tile: MusicRepository.BrowseTile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ElaraTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    val footer = rememberTopPickFooterColor(tile.image)
+    val shadow = if (colors.isDark) Modifier else Modifier.shadow(8.dp, shape, clip = false)
+
+    Column(
+        modifier = modifier
+            .width(260.dp)
+            .height(357.dp)
+            .then(shadow)
+            .clip(shape)
+            .background(footer)
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(270.dp)
+                .background(colors.pillFill)
+        ) {
+            if (!tile.image.isNullOrBlank()) {
+                AsyncImage(
+                    model = tile.image,
+                    contentDescription = tile.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = ElaraIcons.Songs,
+                    contentDescription = null,
+                    tint = colors.chevron,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .align(Alignment.Center)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(87.dp)
+                .background(footer)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = tile.title,
+                style = ElaraTheme.type.cardTitle,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = tile.subtitle,
+                style = ElaraTheme.type.cardMeta,
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Deterministic two-tone generated cover with the entity's first letter in
+ * white. Used for user playlists, Liked Songs, and any missing artwork.
+ */
+@Composable
+fun ElaraPlaylistCover(
+    name: String,
+    seed: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 150.dp
+) {
+    val key = seed.ifBlank { name }
+    val hash = key.hashCode()
+    val positive = if (hash == Int.MIN_VALUE) 0 else kotlin.math.abs(hash)
+    val pair = PlaylistCoverPalette[positive % PlaylistCoverPalette.size]
+    val shape = RoundedCornerShape(10.dp)
+    val letter = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "♪"
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(pair.first, pair.second))),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = letter,
+            color = Color.White,
+            style = ElaraTheme.type.display.copy(
+                fontSize = (size.value * 0.34f).sp,
+                lineHeight = (size.value * 0.40f).sp,
+                letterSpacing = 0.sp
+            )
+        )
+    }
+}
+
+private val PlaylistCoverPalette = listOf(
+    Color(0xFF5B3DF5) to Color(0xFF3B82F6),
+    Color(0xFFD92D20) to Color(0xFFF97316),
+    Color(0xFF0F766E) to Color(0xFF14B8A6),
+    Color(0xFFB45309) to Color(0xFFF59E0B),
+    Color(0xFF7C3AED) to Color(0xFFEC4899),
+    Color(0xFFBE185D) to Color(0xFFF43F5E),
+    Color(0xFF1D4ED8) to Color(0xFF06B6D4),
+    Color(0xFF15803D) to Color(0xFF84CC16)
+)
+
+@Composable
+private fun ElaraTileLayout(
+    image: String?,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    size: Dp,
+    showArtwork: Boolean
+) {
+    val colors = ElaraTheme.colors
+    val artShape = RoundedCornerShape(10.dp)
+    val shadow = if (colors.isDark) Modifier else Modifier.shadow(5.dp, artShape, clip = false)
+    val useImage = showArtwork && !image.isNullOrBlank()
+
+    Column(
+        modifier = modifier
+            .width(size)
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .then(shadow)
+                .clip(artShape)
+                .background(colors.pillFill)
+        ) {
+            if (useImage) {
+                AsyncImage(
+                    model = image,
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                ElaraPlaylistCover(
+                    name = title,
+                    seed = title + subtitle,
+                    modifier = Modifier.fillMaxSize(),
+                    size = size
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = ElaraTheme.type.tileTitle,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = ElaraTheme.type.rowSubtitle,
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun ElaraCoverTile(
+    image: String?,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 150.dp,
+    showArtwork: Boolean = true
+) {
+    ElaraTileLayout(
+        image = image,
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        showArtwork = showArtwork
+    )
+}
+
+@Composable
+fun ElaraTrackTile(
+    track: Track,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 150.dp
+) {
+    ElaraTileLayout(
+        image = track.albumArt,
+        title = track.title,
+        subtitle = track.artist,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        showArtwork = true
+    )
+}
