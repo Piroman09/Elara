@@ -19,7 +19,7 @@ import com.piroman.elara.data.model.isDark
 import com.piroman.elara.data.playlist.PlaylistManager
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.MainScaffold
-import com.piroman.elara.ui.theme.AuraSonicTheme
+import com.piroman.elara.ui.theme.ElaraTheme
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mode by viewModel.themeMode.collectAsState()
             val darkTheme = mode.isDark(isSystemInDarkTheme())
-            AuraSonicTheme(darkTheme = darkTheme) {
+            ElaraTheme(darkTheme = darkTheme) {
                 MainScaffold()
             }
         }
