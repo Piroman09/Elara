@@ -136,7 +136,7 @@ fun ElaraSheet(
                             .weight(1f, fill = false)
                             .navigationBarsPadding()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = 4.dp, bottom = 24.dp),
+                            .padding(top = 4.dp, bottom = 12.dp),
                         content = content
                     )
                 }
@@ -251,10 +251,12 @@ fun ElaraSheetAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = ElaraTheme.colors.textPrimary,
+    iconTint: Color = tint,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val colors = ElaraTheme.colors
     val contentColor = if (enabled) tint else colors.textDisabled
+    val iconColor = if (enabled) iconTint else colors.textDisabled
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -266,7 +268,7 @@ fun ElaraSheetAction(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = contentColor,
+            tint = iconColor,
             modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))

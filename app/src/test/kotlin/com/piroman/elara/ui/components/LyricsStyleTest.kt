@@ -1,6 +1,7 @@
 package com.piroman.elara.ui.components
 
 import androidx.compose.ui.graphics.Color
+import com.piroman.elara.ui.theme.PlayerBackdrop
 import com.piroman.elara.ui.theme.compositeOver
 import com.piroman.elara.ui.theme.contrastRatio
 import org.junit.Assert.assertEquals
@@ -8,20 +9,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pins the lyrics visual contract: worst-case contrast over bright artwork,
- * and the line-state mapping for upcoming / active / past / intro states.
+ * Pins the lyrics visual contract: the dark stage scrim, the three text-state
+ * alphas, and the line-state mapping for active / inactive / intro states.
  */
 class LyricsStyleTest {
 
     @Test
-    fun `active and upcoming lyrics pass worst case white artwork`() {
-        // Pure-white artwork at the top of the gradient, where the existing
-        // scrim is transparent; only the uniform lyrics scrim is in front.
-        val backdrop = compositeOver(Color.Black, LyricsStyle.ScrimAlpha, Color.White)
-        val active = compositeOver(Color.White, LyricsStyle.ActiveAlpha, backdrop)
-        val upcoming = compositeOver(Color.White, LyricsStyle.UpcomingAlpha, backdrop)
-        assertTrue("active ${contrastRatio(active, backdrop)}", contrastRatio(active, backdrop) >= 7.0)
-        assertTrue("upcoming ${contrastRatio(upcoming, backdrop)}", contrastRatio(upcoming, backdrop) >= 4.5)
+    fun `lyrics style constants match the spec contract`() {
+        assertEquals(1f, LyricsStyle.ActiveAlpha)
+        assertEquals(0.55f, LyricsStyle.InactiveAlpha)
+        assertTrue(LyricsStyle.ScrimAlpha >= 0.70f)
+        assertTrue(LyricsStyle.EmptyAlpha >= 0.75f)
+        assertEquals(56f, LyricsStyle.EdgeFadeDp)
+        assertEquals(240, LyricsStyle.ScrollMillis)
+    }
+
+    @Test
+    fun `active inactive and empty lyrics pass contrast over the scrimmed dark stage`() {
+        val stage = compositeOver(Color.Black, LyricsStyle.ScrimAlpha, PlayerBackdrop.NowPlayingDark.top)
+        val active = compositeOver(Color.White, LyricsStyle.ActiveAlpha, stage)
+        val inactive = compositeOver(Color.White, LyricsStyle.InactiveAlpha, stage)
+        val empty = compositeOver(Color.White, LyricsStyle.EmptyAlpha, stage)
+        assertTrue("active ${contrastRatio(active, stage)}", contrastRatio(active, stage) >= 7.0)
+        assertTrue("inactive ${contrastRatio(inactive, stage)}", contrastRatio(inactive, stage) >= 3.0)
+        assertTrue("empty ${contrastRatio(empty, stage)}", contrastRatio(empty, stage) >= 4.5)
     }
 
     @Test

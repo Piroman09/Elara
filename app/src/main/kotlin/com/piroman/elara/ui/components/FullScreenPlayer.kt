@@ -4,55 +4,52 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -63,562 +60,327 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import coil.compose.AsyncImage
 import com.piroman.elara.data.download.DownloadManager
 import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.model.LyricLine
-import com.piroman.elara.playback.RepeatMode as PlaybackRepeatMode
+import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraGlassBorder
-import com.piroman.elara.ui.theme.AuraMenu
-import com.piroman.elara.ui.theme.AuraOnArtInk
-import com.piroman.elara.ui.theme.AuraShadow
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraType
-import com.piroman.elara.ui.theme.LocalAuraPalette
+import com.piroman.elara.ui.theme.BackdropKind
+import com.piroman.elara.ui.theme.ElaraTheme
 import com.piroman.elara.ui.theme.Motion
-import com.piroman.elara.ui.theme.rememberArtworkColors
+import com.piroman.elara.ui.theme.playerBackdrop
+import com.piroman.elara.ui.theme.rememberPlayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Vertical space occupied by everything except the square artwork/lyrics stage. */
+private val PlayerNonArtHeight = 349.dp
+private val PlayerStageGap = 32.dp
+private val PlayerInfoMargin = 30.dp
+private val PlayerDismissThreshold = 120.dp
+private val PlayerFlingThreshold = 400.dp
+
+/**
+ * Full-screen Now Playing overlay. Drawn over the shell with no tab bar or
+ * mini player; the backdrop is the full-bleed §3.2 player gradient.
+ */
 @Composable
 fun FullScreenPlayer(
     viewModel: MainViewModel,
     onDismiss: () -> Unit,
-    onSettings: () -> Unit = {}
+    onSettings: () -> Unit,
+    onOpenArtist: (String, Track) -> Unit
 ) {
     val track by viewModel.currentTrack.collectAsState()
     val isPlaying by viewModel.isPlaying.collectAsState()
-    val isShuffle by viewModel.isShuffle.collectAsState()
-    val repeatMode by viewModel.repeatMode.collectAsState()
     val lyrics by viewModel.currentLyrics.collectAsState()
     val lyricsLoading by viewModel.isLyricsLoading.collectAsState()
     val playbackError by viewModel.playbackError.collectAsState()
-    // Deliberately *not* unwrapped with `by`. `by` reads `.value` in this
-    // composable's scope, so the playback tick re-composed the whole player —
-    // top bar, dropdown, artwork, lyrics, controls and the queue drawer — 2.5
-    // times a second. The State object itself is stable, so passing it down
-    // costs nothing here and the leaves that need the time read it themselves.
-    val positionState = viewModel.positionMs.collectAsState()
-    val durationMs by viewModel.durationMs.collectAsState()
     val isQueueOpen by viewModel.isQueueOpen.collectAsState()
 
-    // Collected rather than read via `viewModel.isLiked(track)`: that helper reads
-    // `_likedTracks.value` once and does **not** subscribe this composable to the
-    // flow, so tapping the heart changed the stored list but never repainted the
-    // icon — it looked like the button did nothing. `likedTracks` is not per-frame
-    // state (it changes only when the user taps), so collecting it here is cheap.
-    val likedTracks by viewModel.likedTracks.collectAsState()
-
-    // Same rule as `positionState` above, for the same reason: the sleep timer
-    // ticks once a second while it runs, so it is handed to the overflow menu as
-    // a State rather than unwrapped with `by` here. Unwrapping would re-compose
-    // the whole player — artwork, lyrics, controls, queue drawer — every second.
-    // It is read inside the menu content lambda below instead.
-    val sleepTimerState = viewModel.sleepTimerRemainingMs.collectAsState()
-
     var showLyrics by remember { mutableStateOf(false) }
-    var showAddToPlaylist by remember { mutableStateOf(false) }
-    var showMoreMenu by remember { mutableStateOf(false) }
-    val downloadStates by viewModel.downloadStates.collectAsState()
-    val downloadedEntries by viewModel.downloadedTracks.collectAsState()
+    var showPlaybackSheet by remember { mutableStateOf(false) }
+    var visualizerOn by rememberSaveable { mutableStateOf(false) }
 
     val activeTrack = track ?: return
 
-    val artworkColors = rememberArtworkColors(activeTrack.albumArt)
-    PlayerSystemBars(background = artworkColors.bottom)
+    val colors = ElaraTheme.colors
+    val backdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.NOW_PLAYING)
+    PlayerSystemBars(background = backdrop.bottom)
 
-    // Pane entrance: a gentle scale-in on first composition only.
-    var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
-    val paneScale by animateFloatAsState(
-        if (entered) 1f else 0.96f,
-        tween(240, easing = Motion.StandardEasing),
-        label = "paneEnter"
-    )
-    val lyricsScrimAlpha by animateFloatAsState(
-        targetValue = if (showLyrics) LyricsStyle.ScrimAlpha else 0f,
-        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
-        label = "lyricsScrim"
-    )
-
-    // The player is an overlay, not a navigation destination, so the system
-    // back gesture would otherwise pop the screen *behind* it and leave the
-    // player stranded on top of the previous destination.
-    //
-    // Back unwinds one layer at a time: the queue layer first, then lyrics
-    // mode, then the player itself. A single handler for the queue would throw
-    // away both the queue and the player together.
     BackHandler(enabled = true) {
         when {
             isQueueOpen -> viewModel.setQueueOpen(false)
             showLyrics -> showLyrics = false
+            showPlaybackSheet -> showPlaybackSheet = false
             else -> onDismiss()
         }
     }
 
-    // Derived, not remembered-on-position. `derivedStateOf` recomputes lazily
-    // and — the important part — only notifies when the *computed value*
-    // actually changes. The position ticks 2.5 times a second but the active
-    // lyric line changes once every few seconds, so the ticks are swallowed
-    // here instead of reaching the UI. It is read inside the lyric rows, so
-    // even a genuine change repaints two rows rather than the whole screen.
-    val activeLineState = remember(lyrics, positionState) {
-        derivedStateOf {
-            val pos = positionState.value
-            if (lyrics.isEmpty()) -1
-            else lyrics.indexOfLast { it.time * 1000f <= pos }
-        }
+    val density = LocalDensity.current
+    val statusBarHeight = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    val dismissThresholdPx = with(density) { PlayerDismissThreshold.toPx() }
+    val flingThresholdPx = with(density) { PlayerFlingThreshold.toPx() }
+
+    var swipeDistance by remember { mutableFloatStateOf(0f) }
+    val dismissDragState = rememberDraggableState { delta -> swipeDistance += delta }
+    // Enabled in both modes: the lyrics LazyColumn consumes vertical drags
+    // first (child takes precedence), while drags on the handle, artwork,
+    // title and controls still collapse the player. The handle strip's click
+    // target handles taps.
+    val rootDragModifier = if (!isQueueOpen) {
+        Modifier.draggable(
+            state = dismissDragState,
+            orientation = Orientation.Vertical,
+            onDragStarted = { swipeDistance = 0f },
+            onDragStopped = { velocity ->
+                if (swipeDistance > dismissThresholdPx || velocity > flingThresholdPx) {
+                    onDismiss()
+                }
+            }
+        )
+    } else {
+        Modifier
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(artworkColors.top, artworkColors.accent, artworkColors.bottom)
-                )
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .playerBackdrop(backdrop)
+            .then(rootDragModifier)
     ) {
-        // Scrim over the artwork gradient so the white player chrome stays
-        // legible over bright covers. First child: content sits above it.
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Transparent, // on artwork
-                        Color.Black.copy(alpha = 0.55f) // on artwork
-                    )
-                )
-            )
-        )
-        if (lyricsScrimAlpha > 0f) {
+        // Light theme: a 10% dark band behind the status bar keeps the white
+        // system icons legible over the dusty-rose top of the backdrop.
+        if (!colors.isDark) {
             Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Color.Black.copy(alpha = lyricsScrimAlpha)) // on artwork
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(statusBarHeight + 16.dp)
+                    .align(Alignment.TopCenter)
+                    .background(Color.Black.copy(alpha = 0.10f))
             )
         }
 
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            val artSize = minOf(
+                330.dp,
+                (maxWidth - 60.dp).coerceAtLeast(120.dp),
+                (maxHeight - PlayerNonArtHeight).coerceAtLeast(120.dp)
+            )
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Collapse",
-                        tint = Color.White, // on artwork
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                when {
-                    showLyrics -> {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "LYRICS",
-                                style = AuraType.Eyebrow,
-                                color = Color.White.copy(alpha = 0.7f), // on artwork
-                                maxLines = 1
-                            )
-                            Text(
-                                text = activeTrack.title,
-                                color = Color.White, // on artwork
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    activeTrack.album.isNotBlank() -> {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "FROM ALBUM",
-                                style = AuraType.Eyebrow,
-                                color = Color.White.copy(alpha = 0.7f), // on artwork
-                                maxLines = 1
-                            )
-                            Text(
-                                text = activeTrack.album,
-                                color = Color.White, // on artwork
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    else -> Spacer(Modifier.weight(1f))
-                }
-                // A dropdown anchors to its parent, so it gets its own Box around
-                // the button. As a direct child of the full-width row it opened
-                // at the far left edge rather than under the button.
-                Box {
-                    IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = "More options",
-                            tint = Color.White, // on artwork
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        containerColor = AuraMenu,
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        // Read only here, inside the menu content, so the
-                        // once-a-second sleep-timer tick re-composes the open
-                        // menu alone and not the whole player.
-                        val remaining = sleepTimerState.value
-                        Text(
-                            text = "SLEEP TIMER",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp,
-                            color = AuraTextSecondary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-                        FlowRow(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SleepTimerOptions.forEach { minutes ->
-                                val isSelected = if (minutes == null) {
-                                    remaining == null
-                                } else {
-                                    remaining != null &&
-                                        remaining > (minutes - 1) * 60_000L &&
-                                        remaining <= minutes * 60_000L
-                                }
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = {
-                                        viewModel.setSleepTimer(minutes)
-                                        showMoreMenu = false
-                                    },
-                                    label = {
-                                        Text(minutes?.let { "$it min" } ?: "Off")
-                                    }
+                // Reserves the 46 dp from content top to the artwork top:
+                // handle top is +12 dp and 34 dp below that (spec §5.9).
+                Spacer(modifier = Modifier.height(46.dp))
+
+                Box(modifier = Modifier.size(artSize)) {
+                    Crossfade(
+                        targetState = showLyrics,
+                        modifier = Modifier.fillMaxSize(),
+                        animationSpec = tween(180),
+                        label = "playerStage"
+                    ) { lyricsMode ->
+                        if (lyricsMode) {
+                            key(activeTrack.id) {
+                                LyricsStage(
+                                    lyrics = lyrics,
+                                    isLoading = lyricsLoading,
+                                    positionFlow = viewModel.positionMs,
+                                    durationFlow = viewModel.durationMs,
+                                    onSeek = { viewModel.seekTo(it) },
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                        }
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text("Player settings", color = AuraTextPrimary) },
-                            onClick = {
-                                showMoreMenu = false
-                                onSettings()
-                            }
-                        )
-                        HorizontalDivider()
-                        TrackContextMenuItems(
-                            track = activeTrack,
-                            viewModel = viewModel,
-                            onAddToPlaylist = {
-                                showMoreMenu = false
-                                showAddToPlaylist = true
-                            },
-                            downloadState = downloadStates[activeTrack.id],
-                            isDownloaded = downloadedEntries.any { it.track.id == activeTrack.id },
-                            onDismiss = { showMoreMenu = false }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Crossfade(
-                targetState = showLyrics,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
-                label = "playerStage"
-            ) { lyricsMode ->
-                if (lyricsMode) {
-                    key(activeTrack.id) {
-                        LyricsStage(
-                            lyrics = lyrics,
-                            activeLineState = activeLineState,
-                            isLoading = lyricsLoading,
-                            durationMs = durationMs,
-                            onSeek = { viewModel.seekTo(it) },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                } else {
-                    // Artwork branch, reproducing the 1.18 stage in the weighted slot.
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.78f)
-                                .aspectRatio(1f)
-                                .graphicsLayer {
-                                    scaleX = paneScale
-                                    scaleY = paneScale
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            TrackArtwork(
-                                url = activeTrack.albumArt,
+                        } else {
+                            NowPlayingArtwork(
+                                albumArt = activeTrack.albumArt,
                                 modifier = Modifier.fillMaxSize()
-                                    .shadow(
-                                        18.dp,
-                                        RoundedCornerShape(20.dp),
-                                        ambientColor = AuraShadow,
-                                        spotColor = AuraShadow
-                                    ),
-                                cornerRadius = 20.dp
                             )
                         }
-                        Spacer(Modifier.height(14.dp))
-                        // Live spectrum driven by the audio tap in the player's sink. The
-                        // bars live in their own composable so the 60 fps draw loop never
-                        // touches this file's other state. Height deliberately small: it
-                        // should read as the song breathing, not a screensaver.
+                    }
+                    if (visualizerOn) {
                         LiveSpectrumBars(
                             tapper = viewModel.spectrumTapper,
                             isPlaying = isPlaying,
-                            accentColor = Color.White, // on artwork
+                            accentColor = Color.White,
                             reducedMotion = rememberReducedMotion(),
-                            modifier = Modifier.fillMaxWidth().height(36.dp)
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(36.dp)
                         )
-                        Spacer(Modifier.height(14.dp))
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = activeTrack.title,
-                        style = AuraType.PlayerTitle,
-                        color = Color.White, // on artwork
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = activeTrack.artist,
-                        color = Color.White.copy(alpha = 0.8f), // on artwork
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                val liked = likedTracks.any { it.id == activeTrack.id }
-                IconButton(onClick = { viewModel.toggleLikeTrack(activeTrack) }) {
-                    Icon(
-                        imageVector = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (liked) "Unlike" else "Like",
-                        tint = if (liked) AuraAccent else Color.White.copy(alpha = 0.8f), // on artwork
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+                Spacer(modifier = Modifier.height(PlayerStageGap))
 
-            PlayerDownloadProgress(trackId = activeTrack.id, states = viewModel.downloadStates)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // The seek bar and the elapsed-time label are the only things on
-            // this screen that change on a playback tick, so they live in their
-            // own composable with the scrub state inside it. Inlined here, every
-            // tick invalidated the whole player — including the always-composed
-            // queue drawer — just to move a thumb a few pixels.
-            SeekSection(
-                positionState = positionState,
-                durationMs = durationMs,
-                isPlaying = isPlaying,
-                onSeek = { viewModel.seekTo(it) }
-            )
-
-            playbackError?.let { err ->
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = err,
-                    color = AuraError,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    text = activeTrack.title,
+                    style = ElaraTheme.type.playerTitle,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerInfoMargin)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                val rawArtist = activeTrack.artist.orEmpty()
+                val hasArtist = rawArtist.trim().isNotEmpty()
+                Text(
+                    text = rawArtist,
+                    style = ElaraTheme.type.playerArtist,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerInfoMargin)
+                        .then(
+                            if (hasArtist) {
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Open artist"
+                                ) {
+                                    onOpenArtist(rawArtist.trim(), activeTrack)
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerInfoMargin)
+                ) {
+                    PlayerDownloadProgress(
+                        trackId = activeTrack.id,
+                        states = viewModel.downloadStates
+                    )
+                }
+
+                // 15 dp here plus the 13 dp from the 32 dp hit target's top
+                // edge to the 6 dp bar centre the visible bar 28 dp below the
+                // artist line box (spec §5.9 gap ≈28–30 dp).
+                Spacer(modifier = Modifier.height(15.dp))
+
+                SeekSection(
+                    positionFlow = viewModel.positionMs,
+                    durationFlow = viewModel.durationMs,
+                    onSeek = { viewModel.seekTo(it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerInfoMargin)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                TransportControls(
+                    playing = isPlaying && playbackError == null,
+                    onPrevious = { viewModel.previous() },
+                    onPlayPause = { viewModel.togglePlay() },
+                    onNext = { viewModel.next() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlayerInfoMargin)
+                )
+
+                if (playbackError != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PlaybackErrorPill(message = playbackError.orEmpty())
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                UtilityRow(
+                    showLyrics = showLyrics,
+                    onLyrics = { showLyrics = !showLyrics },
+                    onSpeaker = { showPlaybackSheet = true },
+                    onUpNext = { viewModel.setQueueOpen(true) }
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .auraGlass(RoundedCornerShape(24.dp), onArt = true)
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { viewModel.toggleShuffle() }) {
-                        Icon(
-                            Icons.Default.Shuffle,
-                            contentDescription = "Shuffle",
-                            tint = if (isShuffle) Color.White else Color.White.copy(alpha = 0.55f), // on artwork
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.previous() }) {
-                        Icon(
-                            Icons.Default.SkipPrevious,
-                            contentDescription = "Previous",
-                            tint = Color.White, // on artwork
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                    FloatingActionButton(
-                        onClick = { viewModel.togglePlay() },
-                        containerColor = Color.White, // on artwork
-                        contentColor = AuraOnArtInk,
-                        shape = CircleShape,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = AuraOnArtInk,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.next() }) {
-                        Icon(
-                            Icons.Default.SkipNext,
-                            contentDescription = "Next",
-                            tint = Color.White, // on artwork
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.cycleRepeat() }) {
-                        Icon(
-                            imageVector = if (repeatMode == PlaybackRepeatMode.ONE) {
-                                Icons.Default.RepeatOne
-                            } else {
-                                Icons.Default.Repeat
-                            },
-                            contentDescription = "Repeat",
-                            tint = if (repeatMode != PlaybackRepeatMode.OFF) Color.White else Color.White.copy(alpha = 0.55f), // on artwork
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { showLyrics = !showLyrics }) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .then(
-                                if (showLyrics) {
-                                    Modifier
-                                        .background(
-                                            Color.White.copy(alpha = 0.16f), // on artwork
-                                            CircleShape
-                                        )
-                                        .border(1.dp, AuraGlassBorder, CircleShape)
-                                } else {
-                                    Modifier
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lyrics,
-                            contentDescription = if (showLyrics) "Hide lyrics" else "Show lyrics",
-                            tint = Color.White, // on artwork
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                IconButton(onClick = { viewModel.setQueueOpen(true) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = "Queue",
-                        tint = Color.White, // on artwork
-                        modifier = Modifier.size(20.dp)
+            // Overlay strip (48 dp touch target) pinned over the top 46 dp of
+            // content. Taps collapse; vertical drags (including dragging the
+            // handle) are handled by the root draggable above, except over the
+            // lyrics list where its own scroll takes precedence.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .semantics { contentDescription = "Collapse player" }
+                    .clickable(
+                        role = Role.Button,
+                        onClick = onDismiss
                     )
-                }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = 12.dp)
+                        .size(width = 40.dp, height = 5.dp)
+                        .clip(RoundedCornerShape(2.5.dp))
+                        .background(Color.White.copy(alpha = 0.70f))
+                )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
 
-        // Rendered *inside* the player's layer. The shell owns its own copy, but
-        // that one sits below the full-screen player in the z-order, so reusing
-        // it here would open the panel behind the player and look like nothing
-        // happened. MainScaffold suppresses its copy while the player is
-        // expanded, so only one of the two is ever composed.
+        // Temporary queue placeholder until Task 10 replaces the legacy drawer
+        // with UpNextScreen. Rendered inside the player layer so it sits above
+        // the artwork rather than behind it.
         QueueDrawer(
             viewModel = viewModel,
             isOpen = isQueueOpen,
@@ -627,21 +389,65 @@ fun FullScreenPlayer(
         )
     }
 
-    if (showAddToPlaylist) {
-        AddToPlaylistDialog(
+    if (showPlaybackSheet) {
+        PlaybackSheet(
             viewModel = viewModel,
             track = activeTrack,
-            onDismiss = { showAddToPlaylist = false }
+            visualizerOn = visualizerOn,
+            onVisualizerChange = { visualizerOn = it },
+            onDismiss = { showPlaybackSheet = false },
+            onSettings = {
+                showPlaybackSheet = false
+                onSettings()
+            }
         )
     }
 }
 
+@Composable
+private fun NowPlayingArtwork(
+    albumArt: String?,
+    modifier: Modifier = Modifier
+) {
+    val colors = ElaraTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .then(
+                if (!colors.isDark) {
+                    Modifier.shadow(
+                        elevation = 28.dp,
+                        shape = shape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.30f),
+                        spotColor = Color.Black.copy(alpha = 0.30f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF7A4B52), Color(0xFF3B232A))
+                )
+            )
+    ) {
+        if (!albumArt.isNullOrBlank()) {
+            AsyncImage(
+                model = albumArt,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
 /**
- * Shows the active track's download progress under the player's title row.
- *
- * Collects the download-state flow itself so the 600 ms progress ticks
- * recompose only this leaf and never the whole player; when the track is not
- * downloading it returns before emitting, leaving the existing spacing intact.
+ * 1.21.0 download progress directly under the artist. Collects the download
+ * state itself so progress ticks only recompose this leaf; emits nothing when
+ * the current track is not downloading, reserving no idle space.
  */
 @Composable
 private fun PlayerDownloadProgress(
@@ -651,60 +457,354 @@ private fun PlayerDownloadProgress(
     val downloadStates by states.collectAsState()
     val downloading = downloadStates[trackId] as? DownloadManager.State.Downloading ?: return
 
-    Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(10.dp))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.Download,
+                imageVector = Icons.Default.Download,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.8f),
                 modifier = Modifier.size(14.dp)
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                "Downloading",
+                text = "Downloading",
                 color = Color.White.copy(alpha = 0.8f),
                 fontSize = 12.sp,
                 maxLines = 1
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             AuraProgressBar(
                 progress = DownloadProgressFormat.fraction(downloading.progress),
                 color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.28f),
-                modifier = Modifier.weight(1f).height(3.dp)
+                trackColor = Color.White.copy(alpha = 0.24f),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(3.dp)
             )
             val label = DownloadProgressFormat.label(downloading.progress)
             if (label != null) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    label,
+                    text = label,
+                    style = ElaraTheme.type.progressLabel,
                     color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     textAlign = TextAlign.End,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     modifier = Modifier.widthIn(min = 34.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}
+
+/**
+ * Seek bar plus elapsed/remaining labels. The only leaf (besides the lyric
+ * follow state) that reads the playback tick; the scrub preview stays local
+ * and commits once on release.
+ */
+@Composable
+private fun SeekSection(
+    positionFlow: StateFlow<Long>,
+    durationFlow: StateFlow<Long>,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val positionState = positionFlow.collectAsState()
+    val durationMs by durationFlow.collectAsState()
+    var scrubFraction by remember { mutableStateOf<Float?>(null) }
+
+    val safeDuration = durationMs.coerceAtLeast(0L)
+    val rawPosition = scrubFraction?.let { (it * safeDuration).toLong() } ?: positionState.value
+    val displayMs = if (safeDuration > 0L) {
+        rawPosition.coerceIn(0L, safeDuration)
+    } else {
+        rawPosition.coerceAtLeast(0L)
+    }
+    val fraction = if (safeDuration > 0L) {
+        (displayMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val remainingMs = if (safeDuration > 0L) {
+        (safeDuration - displayMs).coerceAtLeast(0L)
+    } else {
+        0L
+    }
+
+    Column(modifier = modifier) {
+        PlayerSeekBar(
+            fraction = fraction,
+            dragging = scrubFraction != null,
+            onScrub = { value -> if (safeDuration > 0L) scrubFraction = value },
+            onScrubFinished = {
+                val pending = scrubFraction
+                scrubFraction = null
+                if (pending != null && safeDuration > 0L) {
+                    onSeek((pending * safeDuration).toLong())
+                }
+            }
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = formatClock(displayMs),
+                style = ElaraTheme.type.playerTime,
+                color = Color.White.copy(alpha = 0.90f)
+            )
+            Text(
+                text = "-${formatClock(remainingMs)}",
+                style = ElaraTheme.type.playerTime,
+                color = Color.White.copy(alpha = 0.90f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerSeekBar(
+    fraction: Float,
+    dragging: Boolean,
+    onScrub: (Float) -> Unit,
+    onScrubFinished: () -> Unit
+) {
+    val currentOnScrub by rememberUpdatedState(onScrub)
+    val currentOnScrubFinished by rememberUpdatedState(onScrubFinished)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .semantics {
+                contentDescription = "Seek bar"
+                stateDescription = "${(fraction * 100f).roundToInt()}%"
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val width = size.width.toFloat()
+                    if (width <= 0f) return@awaitEachGesture
+                    var lastX = down.position.x
+                    var draggingNow = false
+                    var cancelled = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        lastX = change.position.x
+                        if (!draggingNow && change.isConsumed) {
+                            cancelled = true
+                            break
+                        }
+                        if (!draggingNow &&
+                            abs(lastX - down.position.x) > viewConfiguration.touchSlop
+                        ) {
+                            draggingNow = true
+                        }
+                        if (draggingNow) {
+                            change.consume()
+                            currentOnScrub((lastX / width).coerceIn(0f, 1f))
+                        }
+                        if (!change.pressed) break
+                    }
+                    if (!draggingNow && !cancelled) {
+                        currentOnScrub((down.position.x / width).coerceIn(0f, 1f))
+                    }
+                    currentOnScrubFinished()
+                }
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val barHeight = 6.dp.toPx()
+            val top = (size.height - barHeight) / 2f
+            val radius = CornerRadius(barHeight / 2f, barHeight / 2f)
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.24f),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, barHeight),
+                cornerRadius = radius
+            )
+            if (fraction > 0f) {
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(0f, top),
+                    size = Size(size.width * fraction, barHeight),
+                    cornerRadius = radius
+                )
+            }
+            if (dragging) {
+                drawCircle(
+                    color = Color.White,
+                    radius = 7.dp.toPx(),
+                    center = Offset(size.width * fraction, size.height / 2f)
                 )
             }
         }
     }
 }
 
+@Composable
+private fun TransportControls(
+    playing: Boolean,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TransportButton(
+            icon = ElaraIcons.Previous,
+            contentDescription = "Previous",
+            iconSize = 48.dp,
+            onClick = onPrevious
+        )
+        TransportButton(
+            icon = if (playing) ElaraIcons.Pause else ElaraIcons.Play,
+            contentDescription = if (playing) "Pause" else "Play",
+            iconSize = 60.dp,
+            onClick = onPlayPause
+        )
+        TransportButton(
+            icon = ElaraIcons.Next,
+            contentDescription = "Next",
+            iconSize = 48.dp,
+            onClick = onNext
+        )
+    }
+}
+
+@Composable
+private fun RowScope.TransportButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    iconSize: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@Composable
+private fun PlaybackErrorPill(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 30.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 330.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = 0.30f))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = message,
+                style = ElaraTheme.type.rowSubtitle,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun UtilityRow(
+    showLyrics: Boolean,
+    onLyrics: () -> Unit,
+    onSpeaker: () -> Unit,
+    onUpNext: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 30.dp, end = 30.dp, bottom = 12.dp)
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        UtilityButton(
+            label = "Lyrics",
+            description = "Lyrics",
+            color = if (showLyrics) Color.White else Color.White.copy(alpha = 0.72f),
+            onClick = onLyrics
+        )
+        UtilityButton(
+            label = "Speaker",
+            description = "Speaker and playback options",
+            color = Color.White,
+            onClick = onSpeaker
+        )
+        UtilityButton(
+            label = "Up Next",
+            description = "Up next queue",
+            color = Color.White,
+            onClick = onUpNext
+        )
+    }
+}
+
+@Composable
+private fun UtilityButton(
+    label: String,
+    description: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = ElaraTheme.type.playerUtility,
+            color = color,
+            maxLines = 1
+        )
+    }
+}
+
 /**
- * Paints the system bars with the player's artwork colour (dark icons off)
- * while the player is open, in either theme. On dispose it restores the active
- * Aura palette's `bg` and icon polarity. Mirrors the pattern in
- * `ui/theme/Theme.kt`.
+ * Paints the system bars with the player's backdrop colour and white icons
+ * while the player is open. On dispose it restores the active Elara palette's
+ * `bg` and icon polarity.
  */
 @Composable
 private fun PlayerSystemBars(background: Color) {
     val view = LocalView.current
-    val palette = LocalAuraPalette.current
+    val palette = ElaraTheme.colors
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
@@ -727,28 +827,36 @@ private fun PlayerSystemBars(background: Color) {
     }
 }
 
-/** Minute choices offered by the sleep timer. `null` is the "off" entry. */
-private val SleepTimerOptions = listOf<Int?>(null, 5, 15, 30, 45, 60)
-
+/**
+ * Synced lyrics stage, replacing the artwork rectangle in lyrics mode. All
+ * follow/scroll/tap-to-seek behavior is the existing logic; only styling and
+ * isolated position collection are new.
+ */
 @Composable
 private fun LyricsStage(
     lyrics: List<LyricLine>,
-    activeLineState: State<Int>,
     isLoading: Boolean,
-    durationMs: Long,
+    positionFlow: StateFlow<Long>,
+    durationFlow: StateFlow<Long>,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val positionState = positionFlow.collectAsState()
+    val durationState = durationFlow.collectAsState()
+    val activeLineState = remember(lyrics, positionState) {
+        derivedStateOf {
+            val pos = positionState.value
+            if (lyrics.isEmpty()) -1
+            else lyrics.indexOfLast { it.time * 1000f <= pos }
+        }
+    }
+
     val listState = rememberLazyListState()
     val lyricsKeyed = remember(lyrics) { LazyKeys.withOccurrence(lyrics) { it.id } }
     val reducedMotion = rememberReducedMotion()
     val fallbackHeightPx = with(LocalDensity.current) {
-        (32.sp.toPx() + 24.dp.toPx()).toInt()
+        (32.sp.toPx() + 16.dp.toPx() + 4.dp.toPx()).toInt()
     }
-    // Manual browsing pauses follow; it resumes on a line tap or the pill.
-    // `followActive` resets to true on entering lyrics mode (the Crossfade
-    // disposes this branch when lyrics close) and on track change
-    // (`key(activeTrack.id)` recreates this composable).
     val scope = rememberCoroutineScope()
     var followActive by remember { mutableStateOf(true) }
     val isDragged by listState.interactionSource.collectIsDraggedAsState()
@@ -757,10 +865,6 @@ private fun LyricsStage(
         derivedStateOf { !followActive && activeLineState.value in lyrics.indices }
     }
 
-    // Each scroll runs in its own child coroutine: LazyListState's scroll mutex
-    // cancels an interrupted scroll, and a cancelled child must never be able
-    // to kill this long-lived follow collector. The first emission is dropped
-    // because the initial placement below already centres the opening line.
     LaunchedEffect(lyrics) {
         if (lyrics.isEmpty()) return@LaunchedEffect
         launch {
@@ -784,93 +888,118 @@ private fun LyricsStage(
             }
     }
 
-    BoxWithConstraints(modifier = modifier) {
-        val edgeInset = maxHeight * 0.4f
-        when {
-            isLoading -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = Color.White, // on artwork
-                    strokeWidth = 3.dp
-                )
-            }
-            lyrics.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "No lyrics found for this track.",
-                    color = Color.White.copy(alpha = LyricsStyle.EmptyAlpha), // on artwork
-                    fontSize = 15.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-            else -> {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().lyricsEdgeFade(),
-                    contentPadding = PaddingValues(vertical = edgeInset)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = LyricsStyle.ScrimAlpha))
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            when {
+                isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    itemsIndexed(
-                        items = lyricsKeyed,
-                        key = { _, item -> item.second },
-                        contentType = { _, _ -> "lyric" }
-                    ) { index, item ->
-                        val line = item.first
-                        val lineState = lyricLineState(index, activeLineState.value)
-                        val isActive = lineState == LyricLineState.ACTIVE
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            color = Color.White.copy(alpha = 0.70f),
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = line.text,
-                            color = when (lineState) {
-                                LyricLineState.ACTIVE ->
-                                    Color.White.copy(alpha = LyricsStyle.ActiveAlpha)
-                                LyricLineState.UPCOMING ->
-                                    Color.White.copy(alpha = LyricsStyle.UpcomingAlpha)
-                                LyricLineState.PAST ->
-                                    Color.White.copy(alpha = LyricsStyle.PastAlpha)
-                            }, // on artwork
-                            fontSize = if (isActive) 26.sp else 20.sp,
-                            lineHeight = if (isActive) 32.sp else 27.sp,
-                            fontWeight = when (lineState) {
-                                LyricLineState.ACTIVE -> FontWeight.ExtraBold
-                                LyricLineState.UPCOMING -> FontWeight.SemiBold
-                                LyricLineState.PAST -> FontWeight.Medium
-                            },
-                            letterSpacing = if (isActive) (-0.3).sp else 0.sp,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(onClickLabel = "Jump to this line") {
-                                    followActive = true
-                                    onSeek(lyricSeekTargetMs(line.time, durationMs))
-                                    scope.launch {
-                                        withFrameNanos { }
-                                        listState.centreOnItem(index, animate = !reducedMotion, fallbackHeightPx)
-                                    }
-                                }
-                                .defaultMinSize(minHeight = 48.dp)
-                                .padding(vertical = 12.dp)
+                            text = "Loading lyrics…",
+                            color = Color.White.copy(alpha = 0.70f),
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-                AnimatedVisibility(
-                    visible = showCurrentLine,
-                    enter = fadeIn(tween(Motion.Standard)),
-                    exit = fadeOut(tween(Motion.Quick)),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+
+                lyrics.isEmpty() -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    CurrentLinePill(onClick = {
-                        followActive = true
-                        val idx = activeLineState.value
-                        if (idx in lyrics.indices) {
-                            scope.launch {
-                                withFrameNanos { }
-                                listState.centreOnItem(idx, animate = !reducedMotion, fallbackHeightPx)
-                            }
+                    Text(
+                        text = "Lyrics not available for this song.",
+                        color = Color.White.copy(alpha = LyricsStyle.EmptyAlpha),
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+
+                else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .lyricsEdgeFade(),
+                        contentPadding = PaddingValues(top = 40.dp, bottom = 40.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        itemsIndexed(
+                            items = lyricsKeyed,
+                            key = { _, item -> item.second },
+                            contentType = { _, _ -> "lyric" }
+                        ) { index, item ->
+                            val line = item.first
+                            val lineState = lyricLineState(index, activeLineState.value)
+                            val isActive = lineState == LyricLineState.ACTIVE
+                            Text(
+                                text = line.text,
+                                style = if (isActive) {
+                                    ElaraTheme.type.lyricActive
+                                } else {
+                                    ElaraTheme.type.lyricInactive
+                                },
+                                color = if (isActive) {
+                                    Color.White.copy(alpha = LyricsStyle.ActiveAlpha)
+                                } else {
+                                    Color.White.copy(alpha = LyricsStyle.InactiveAlpha)
+                                },
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable(onClickLabel = "Jump to this line") {
+                                        followActive = true
+                                        onSeek(lyricSeekTargetMs(line.time, durationState.value))
+                                        scope.launch {
+                                            withFrameNanos { }
+                                            listState.centreOnItem(
+                                                index,
+                                                animate = !reducedMotion,
+                                                fallbackHeightPx
+                                            )
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp)
+                            )
                         }
-                    })
+                    }
+                    AnimatedVisibility(
+                        visible = showCurrentLine,
+                        enter = fadeIn(tween(Motion.Standard)),
+                        exit = fadeOut(tween(Motion.Quick)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 8.dp)
+                    ) {
+                        CurrentLinePill(onClick = {
+                            followActive = true
+                            val idx = activeLineState.value
+                            if (idx in lyrics.indices) {
+                                scope.launch {
+                                    withFrameNanos { }
+                                    listState.centreOnItem(
+                                        idx,
+                                        animate = !reducedMotion,
+                                        fallbackHeightPx
+                                    )
+                                }
+                            }
+                        })
+                    }
                 }
             }
         }
@@ -878,32 +1007,26 @@ private fun LyricsStage(
 }
 
 @Composable
-private fun CurrentLinePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CurrentLinePill(onClick: () -> Unit) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .heightIn(min = 48.dp)
             .clickable(onClickLabel = "Jump to current line", onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .auraGlass(RoundedCornerShape(50), onArt = true)
-                .height(36.dp)
+                .height(32.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.16f))
                 .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                Icons.Default.MyLocation,
-                contentDescription = null,
-                tint = Color.White, // on artwork
-                modifier = Modifier.size(16.dp)
-            )
             Text(
-                text = "Current line",
-                color = Color.White, // on artwork
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                text = "Jump to current line",
+                style = ElaraTheme.type.pillSmall,
+                color = Color.White,
+                maxLines = 1
             )
         }
     }
@@ -927,7 +1050,7 @@ private suspend fun LazyListState.centreOnItem(
     }
     val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
     val delta = (item.offset + item.size / 2f) - viewport / 2f
-    if (kotlin.math.abs(delta) < 1f) return
+    if (abs(delta) < 1f) return
     if (animate) {
         animateScrollBy(
             delta,
@@ -939,8 +1062,8 @@ private suspend fun LazyListState.centreOnItem(
 }
 
 /**
- * Real alpha fade at the top/bottom 56 dp of the list: an offscreen layer and
- * a vertical `DstIn` mask reveal whatever backdrop sits behind the stage.
+ * Real alpha fade at the top/bottom edge of the lyrics list: an offscreen
+ * layer and a vertical DstIn mask reveal the dark stage behind the fade.
  */
 private fun Modifier.lyricsEdgeFade(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -959,197 +1082,9 @@ private fun Modifier.lyricsEdgeFade(): Modifier = this
         )
     }
 
-private fun formatTime(ms: Long): String {
-    val totalSec = (ms / 1000).coerceAtLeast(0)
-    val m = totalSec / 60
-    val s = totalSec % 60
-    return "%d:%02d".format(m, s)
-}
-
-/**
- * The seek bar plus its elapsed-time label, and the only two things on this
- * screen that change on a playback tick.
- *
- * They are isolated here so that a tick invalidates this composable and nothing
- * else. Before, the position was read at the top of [FullScreenPlayer], so every
- * tick re-composed the entire screen — top bar, dropdown, artwork, lyric pane,
- * control row and the always-composed queue drawer — just to move a thumb a few
- * pixels. The scrub state lives here too, which is what keeps it out of the
- * parent's scope.
- */
-@Composable
-private fun SeekSection(
-    positionState: State<Long>,
-    durationMs: Long,
-    isPlaying: Boolean,
-    onSeek: (Long) -> Unit
-) {
-    var scrubPosition by remember { mutableStateOf<Float?>(null) }
-
-    val sliderMax = if (durationMs > 0) durationMs.toFloat() else 1f
-    val displayMs = scrubPosition?.toLong() ?: positionState.value
-
-    PixelSquigglySlider(
-        value = displayMs.toFloat().coerceIn(0f, sliderMax),
-        onValueChange = { scrubPosition = it },
-        onValueChangeFinished = {
-            scrubPosition?.let { onSeek(it.toLong()) }
-            scrubPosition = null
-        },
-        valueRange = 0f..sliderMax,
-        isPlaying = isPlaying,
-        activeColor = Color.White, // on artwork
-        inactiveColor = Color.White.copy(alpha = 0.3f) // on artwork
-    )
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Text compares its String argument, so when the tick lands inside the
-        // same second the label is skipped rather than re-measured.
-        Text(
-            text = formatTime(displayMs),
-            style = AuraType.Duration,
-            color = Color.White.copy(alpha = 0.8f) // on artwork
-        )
-        Text(
-            text = formatTime(durationMs),
-            style = AuraType.Duration,
-            color = Color.White.copy(alpha = 0.8f) // on artwork
-        )
-    }
-}
-
-@Composable
-fun PixelSquigglySlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    isPlaying: Boolean,
-    modifier: Modifier = Modifier,
-    activeColor: Color = Color.White, // on artwork
-    inactiveColor: Color = Color.White.copy(alpha = 0.3f) // on artwork
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "waveTransition")
-    // Deliberately held as a State instead of read with `by`. The value is only
-    // consumed inside the Canvas draw lambda below, so the 60 fps wave
-    // animation invalidates the draw phase alone. Reading it here in
-    // composition re-composed this slider on every frame of the wave.
-    val phaseState: State<Float> = if (isPlaying) {
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * Math.PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "phaseAnim"
-        )
-    } else {
-        remember { mutableStateOf(0f) }
-    }
-
-    // Reused across frames instead of reallocated. The wave is redrawn up to 60
-    // times a second while playing, so `Path()` per frame was 60 short-lived
-    // objects a second for no reason.
-    val wavePath = remember { Path() }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(36.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(24.dp)) {
-            val range = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f)
-            val progressFraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
-            val progressX = progressFraction * size.width
-            val midY = size.height / 2f
-            val stroke = 3.dp.toPx()
-            val thumbRadius = 6.dp.toPx()
-            val amp = if (isPlaying) 3.5.dp.toPx() else 0f
-            val wavelength = 24.dp.toPx()
-            val pi2 = (Math.PI * 2.0).toFloat()
-            val phase = phaseState.value
-
-            // Inactive straight track
-            if (progressX < size.width) {
-                drawLine(
-                    color = inactiveColor,
-                    start = Offset(progressX, midY),
-                    end = Offset(size.width, midY),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            if (progressX > 0f) {
-                if (amp == 0f) {
-                    // Paused: zero amplitude means the "wave" is a straight
-                    // line, so skip the path walk entirely.
-                    drawLine(
-                        color = activeColor,
-                        start = Offset(0f, midY),
-                        end = Offset(progressX, midY),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round
-                    )
-                    drawCircle(
-                        color = Color.White, // on artwork
-                        radius = thumbRadius,
-                        center = Offset(progressX, midY)
-                    )
-                } else {
-                    // Six samples per wavelength instead of one every 4 px. At a
-                    // 24 dp wavelength the old step worked out at roughly 17
-                    // points per period — about 3x more line segments than a
-                    // 3 dp stroke can resolve. That detail was invisible and
-                    // paid for on every frame of the animation.
-                    wavePath.reset()
-                    wavePath.moveTo(0f, midY)
-                    val step = (wavelength / 6f).coerceAtLeast(1f)
-                    var x = 0f
-                    while (x <= progressX) {
-                        wavePath.lineTo(
-                            x,
-                            midY + kotlin.math.sin((x / wavelength) * pi2 - phase) * amp
-                        )
-                        x += step
-                    }
-                    wavePath.lineTo(
-                        progressX,
-                        midY + kotlin.math.sin((progressX / wavelength) * pi2 - phase) * amp
-                    )
-                    drawPath(
-                        path = wavePath,
-                        color = activeColor,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-
-                    // Pixel Slider Thumb
-                    drawCircle(
-                        color = Color.White, // on artwork
-                        radius = thumbRadius,
-                        center = Offset(
-                            progressX,
-                            midY + kotlin.math.sin((progressX / wavelength) * pi2 - phase) * amp
-                        )
-                    )
-                }
-            }
-        }
-
-        // Invisible native Slider overlay for silky touch scrub gestures
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = valueRange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .alpha(0f)
-        )
-    }
+private fun formatClock(ms: Long): String {
+    val totalSec = (ms / 1000L).coerceAtLeast(0L)
+    val minutes = totalSec / 60L
+    val seconds = totalSec % 60L
+    return "%d:%02d".format(minutes, seconds)
 }

@@ -481,6 +481,11 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                         onSettings = {
                             viewModel.setPlayerExpanded(false)
                             navController.navigate("player_settings")
+                        },
+                        onOpenArtist = { name, track ->
+                            viewModel.setQueueOpen(false)
+                            viewModel.setPlayerExpanded(false)
+                            openArtist(name, track)
                         }
                     )
                 }

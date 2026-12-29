@@ -6,10 +6,9 @@ package com.piroman.elara.ui.components
  * below over [ScrimAlpha] black.
  */
 internal object LyricsStyle {
-    const val ScrimAlpha = 0.68f
+    const val ScrimAlpha = 0.74f
     const val ActiveAlpha = 1f
-    const val UpcomingAlpha = 0.74f
-    const val PastAlpha = 0.40f
+    const val InactiveAlpha = 0.55f
     const val EmptyAlpha = 0.80f
     const val EdgeFadeDp = 56f
     const val ScrollMillis = 240 // Motion.Expressive
