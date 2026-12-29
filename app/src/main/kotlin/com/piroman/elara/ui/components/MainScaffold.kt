@@ -44,6 +44,7 @@ import com.piroman.elara.ui.data.ElaraDerivations
 import com.piroman.elara.ui.screens.ArtistScreen
 import com.piroman.elara.ui.screens.BrowsePlaylistScreen
 import com.piroman.elara.ui.screens.DownloadsScreen
+import com.piroman.elara.ui.screens.ExploreScreen
 import com.piroman.elara.ui.screens.HomeScreen
 import com.piroman.elara.ui.screens.LibraryAlbumsScreen
 import com.piroman.elara.ui.screens.LibraryArtistsScreen
@@ -181,8 +182,14 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                 }
 
                 composable(ElaraTab.EXPLORE.route) {
-                    // Placeholder until the Explore task lands; keeps the tab navigable.
-                    Box(modifier = Modifier.fillMaxSize().background(ElaraTheme.colors.bg))
+                    ExploreScreen(
+                        viewModel = viewModel,
+                        onOpenBrowse = { navController.navigate("browse_playlist") },
+                        onOpenCategory = { category ->
+                            selectTab(ElaraTab.SEARCH)
+                            viewModel.setSearchQuery(category)
+                        }
+                    )
                 }
 
                 composable(ElaraTab.LIBRARY.route) {
@@ -198,7 +205,13 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                     )
                 }
 
-                composable(ElaraTab.SEARCH.route) { SearchScreen(viewModel) }
+                composable(ElaraTab.SEARCH.route) {
+                    SearchScreen(
+                        viewModel = viewModel,
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
 
                 composable("settings") {
                     SettingsHubScreen(

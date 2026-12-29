@@ -1,19 +1,34 @@
 package com.piroman.elara.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.download.DownloadManager
@@ -22,213 +37,161 @@ import com.piroman.elara.data.source.SourceSetting
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.AddToPlaylistDialog
-import com.piroman.elara.ui.components.AuraAmbientBackground
-import com.piroman.elara.ui.components.AuraLargeTitle
 import com.piroman.elara.ui.components.AuraRow
-import com.piroman.elara.ui.components.AuraSearchField
-import com.piroman.elara.ui.components.AuraSectionHeader
-import com.piroman.elara.ui.components.CategoryGrid
+import com.piroman.elara.ui.components.ElaraLargeHeader
+import com.piroman.elara.ui.components.ElaraSearchField
+import com.piroman.elara.ui.components.ElaraSectionHeader
+import com.piroman.elara.ui.components.ElaraTrackActionsHost
+import com.piroman.elara.ui.components.ElaraTrackRow
+import com.piroman.elara.ui.components.LocalShellBottomInset
 import com.piroman.elara.ui.components.TrackContextMenu
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraAccentText
-import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraTextPrimary
+import com.piroman.elara.ui.components.rememberTrackActionsController
 import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.ElaraTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Search (spec §5.3): header + field scroll with content, empty query shows
+ * recent searches and browse categories as pill wraps, non-empty query shows
+ * Elara song rows with the existing AUTO source-label suffix and actions sheet.
+ */
 @Composable
-fun SearchScreen(viewModel: MainViewModel) {
+fun SearchScreen(
+    viewModel: MainViewModel,
+    onOpenArtist: (String, Track) -> Unit,
+    onOpenAlbum: (String, String) -> Unit
+) {
+    val colors = ElaraTheme.colors
     val query by viewModel.searchQuery.collectAsState()
     val results by viewModel.searchResults.collectAsState()
     val searchHistory by viewModel.searchHistory.collectAsState()
     val isConnecting by viewModel.isConnecting.collectAsState()
     val sourceSetting by viewModel.sourceSetting.collectAsState()
     val focusManager = LocalFocusManager.current
-    var addPlaylistTrack by remember { mutableStateOf<Track?>(null) }
+    val controller = rememberTrackActionsController()
 
-    // Collected once for the whole list, not once per row. These used to live
-    // inside SearchTrackItem, which meant every visible row held its own
-    // subscription to the download state flow and re-composed on every
-    // download progress tick. See SearchTrackItem for the rest of the story.
-    val downloadStates by viewModel.downloadStates.collectAsState()
-    val downloadedEntries by viewModel.downloadedTracks.collectAsState()
-    val downloadedIds = remember(downloadedEntries) {
-        downloadedEntries.mapTo(HashSet()) { it.track.id }
+    val resultsKeyed = remember(results) {
+        LazyKeys.withOccurrence(results) { it.id }
     }
+    val bottomPadding = LocalShellBottomInset.current + 16.dp
 
-    // Lazy keys: identity **plus an occurrence suffix**, never the bare id.
-    //
-    // Results are not guaranteed unique by id. With Music Source on Auto the
-    // repository concatenates the JioSaavn and YouTube lists and then collapses
-    // them with `MusicRepository.dedupe`, which matches on normalized
-    // title+artist — *not* on id. So it can drop an entry that only differs by
-    // source while leaving two entries that share an id, and a single source can
-    // simply return the same song twice under two title spellings. A duplicate
-    // key does not degrade gracefully, it crashes the list. See LazyKeys.
-    val resultsKeyed = remember(results) { LazyKeys.withOccurrence(results) { it.id } }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bg)
+            .testTag("search_screen"),
+        contentPadding = PaddingValues(bottom = bottomPadding)
+    ) {
+        item(key = "header") {
+            ElaraLargeHeader(title = "Search", showDivider = false)
+        }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
-
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            AuraLargeTitle(
-                "Search",
-                modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
-            )
-
+        item(key = "field") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AuraSearchField(
+                ElaraSearchField(
                     value = query,
                     onValueChange = { viewModel.setSearchQuery(it) },
-                    modifier = Modifier.weight(1f),
                     placeholder = "What do you want to listen to?",
-                    height = 48.dp,
+                    modifier = Modifier.weight(1f),
+                    height = 46.dp,
                     onSearch = { focusManager.clearFocus() }
                 )
-
                 if (isConnecting) {
                     Spacer(modifier = Modifier.width(8.dp))
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = AuraAccent,
+                        modifier = Modifier.size(22.dp),
+                        color = colors.accent,
                         strokeWidth = 2.dp
                     )
                 }
             }
+        }
 
-            // ── Recent searches / browse categories (empty query) ──────
-            // Shown only while the field is empty, so the chips never compete with
-            // results for space. Tapping one re-runs the search by setting the query
-            // — the same path typing takes, debounce included.
-            if (query.isEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
-                ) {
-                    if (searchHistory.isNotEmpty()) {
-                        item(key = "recent-searches-header") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Recent searches",
-                                    color = AuraTextSecondary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                TextButton(onClick = { viewModel.clearSearchHistory() }) {
-                                    Text("Clear", color = AuraAccentText, fontSize = 13.sp)
-                                }
-                            }
-                        }
-
-                        item(key = "recent-searches") {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(
-                                    items = searchHistory,
-                                    // Query strings are unique by construction — `recordSearch`
-                                    // de-duplicates case-insensitively before storing — so the
-                                    // text itself is a safe key here.
-                                    key = { it },
-                                    contentType = { "search-history" }
-                                ) { term ->
-                                    AssistChip(
-                                        onClick = { viewModel.setSearchQuery(term) },
-                                        shape = RoundedCornerShape(999.dp),
-                                        border = null,
-                                        colors = AssistChipDefaults.assistChipColors(
-                                            containerColor = AuraContainer,
-                                            labelColor = AuraTextPrimary,
-                                            leadingIconContentColor = AuraTextSecondary
-                                        ),
-                                        label = {
-                                            Text(
-                                                term,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Default.History,
-                                                null,
-                                                Modifier.size(16.dp)
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    item(key = "browse-categories-header") {
-                        AuraSectionHeader("Browse categories", bottomPadding = 0.dp)
-                    }
-
-                    item(key = "browse-categories") {
-                        CategoryGrid(
-                            names = HomeCategories,
-                            onOpen = { term -> viewModel.setSearchQuery(term) }
-                        )
-                    }
+        if (query.isEmpty()) {
+            if (searchHistory.isNotEmpty()) {
+                item(key = "recent-header") {
+                    ElaraSectionHeader(
+                        title = "Recent searches",
+                        actionLabel = "Clear",
+                        onAction = viewModel::clearSearchHistory
+                    )
                 }
-            } else {
-                if (results.isEmpty() && !isConnecting) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            "No results found. Try another search.",
-                            color = AuraTextSecondary,
-                            fontSize = 14.sp
-                        )
-                    }
+                item(key = "recent-pills") {
+                    TermPillFlow(
+                        terms = searchHistory,
+                        accentText = false,
+                        onClick = { term -> viewModel.setSearchQuery(term) }
+                    )
                 }
+                item(key = "recent-gap") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
 
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    items(
-                        items = resultsKeyed,
-                        key = { it.second },
-                        contentType = { "track" }
-                    ) { item ->
-                        val track = item.first
-                        SearchTrackItem(
-                            track = track,
-                            onClick = { viewModel.playTrack(track, results) },
-                            viewModel = viewModel,
-                            onAddToPlaylist = { addPlaylistTrack = track },
-                            showSource = sourceSetting == SourceSetting.AUTO,
-                            downloadState = downloadStates[track.id],
-                            isDownloaded = track.id in downloadedIds
-                        )
-                    }
+            item(key = "browse-header") {
+                ElaraSectionHeader(title = "Browse categories")
+            }
+            item(key = "browse-pills") {
+                TermPillFlow(
+                    terms = HomeCategories,
+                    accentText = true,
+                    onClick = { term -> viewModel.setSearchQuery(term) }
+                )
+            }
+        } else {
+            if (results.isEmpty() && !isConnecting) {
+                item(key = "no-results") {
+                    Text(
+                        text = "No results found. Try another search.",
+                        style = ElaraTheme.type.body.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 80.dp)
+                    )
                 }
+            }
+
+            items(resultsKeyed, key = { it.second }) { (track, _) ->
+                val subtitle = if (sourceSetting == SourceSetting.AUTO) {
+                    "${track.artist} · ${track.source.label}"
+                } else {
+                    track.artist
+                }
+                ElaraTrackRow(
+                    track = track,
+                    onClick = { viewModel.playTrack(track, results) },
+                    onMore = { controller.show(track) },
+                    subtitle = subtitle,
+                    onSubtitleClick = if (track.artist.isNotBlank()) {
+                        { onOpenArtist(track.artist, track) }
+                    } else {
+                        null
+                    },
+                    downloadStates = viewModel.downloadStates
+                )
             }
         }
     }
 
-    addPlaylistTrack?.let { track ->
-        AddToPlaylistDialog(
-            viewModel = viewModel,
-            track = track,
-            onDismiss = { addPlaylistTrack = null }
-        )
-    }
+    ElaraTrackActionsHost(
+        controller = controller,
+        viewModel = viewModel,
+        onOpenArtist = onOpenArtist,
+        onOpenAlbum = onOpenAlbum
+    )
 }
 
 /**
- * A single song row, shared by Search, Playlist detail and Browse.
- *
- * [downloadState] and [isDownloaded] are passed in rather than read from the
- * ViewModel here. Each row used to call `collectAsState()` on the download map
- * and the download list, so a 40-row result set held 80 flow subscriptions and
- * every progress tick re-composed all 40 rows — and each one scanned the whole
- * download list to answer "is this one downloaded?" (O(rows × downloads)). The
- * caller now resolves both once.
+ * Legacy Aura song row still consumed by PlaylistDetailScreen and
+ * BrowsePlaylistScreen until their Elara rewrites land. New screens use
+ * [ElaraTrackRow].
  */
 @Composable
 fun SearchTrackItem(
@@ -244,10 +207,6 @@ fun SearchTrackItem(
     val menuOpen = remember { mutableStateOf(false) }
     val downloading = downloadState as? DownloadManager.State.Downloading
 
-    // Long-press is the shortcut this row was missing. The overflow button
-    // stays as well: long-press alone is undiscoverable, so removing the
-    // button would strand anyone who never thinks to hold a row down.
-    // AuraRow wires long-press through combinedClickable(role = Role.Button).
     AuraRow(
         title = track.title,
         subtitle = track.artist,
