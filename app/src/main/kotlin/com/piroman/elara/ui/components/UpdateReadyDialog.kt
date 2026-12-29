@@ -6,13 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,18 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.update.GitHubRelease
 import com.piroman.elara.data.update.UpdateInstaller
 import com.piroman.elara.data.update.UpdateState
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraOnAccent
-import com.piroman.elara.ui.theme.AuraSurface
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.ElaraTheme
 
 /**
  * Overlays the "Update ready" dialog above whatever is on screen, including the
@@ -67,32 +56,27 @@ fun UpdateReadyDialog(
     onInstall: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    val colors = ElaraTheme.colors
+    ElaraDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                "Update ready",
-                color = AuraTextPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
-        },
-        text = {
+        title = "Update ready",
+        confirmLabel = "Install",
+        onConfirm = onInstall,
+        dismissLabel = "Later",
+        content = {
             Column {
                 Text(
-                    "Elara ${release.versionName} is downloaded and verified.",
-                    color = AuraTextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    text = "Elara ${release.versionName} is downloaded and verified.",
+                    style = ElaraTheme.type.body,
+                    color = colors.textSecondary
                 )
                 val notes = release.notes.trim()
                 if (notes.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        notes,
-                        color = AuraTextSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
+                        text = notes,
+                        style = ElaraTheme.type.rowSubtitle,
+                        color = colors.textSecondary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 200.dp)
@@ -100,25 +84,6 @@ fun UpdateReadyDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = onInstall,
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AuraAccent,
-                    contentColor = AuraOnAccent
-                )
-            ) {
-                Text("Install", fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Later", color = AuraTextSecondary)
-            }
-        },
-        containerColor = AuraSurface,
-        shape = RoundedCornerShape(20.dp)
+        }
     )
 }

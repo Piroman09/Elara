@@ -3,33 +3,31 @@ package com.piroman.elara.ui.components
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,23 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.backup.RestoreReport
 import com.piroman.elara.data.diagnostics.PlaybackDiagnostics
 import com.piroman.elara.data.source.SourceSetting
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraAccentSoft
-import com.piroman.elara.ui.theme.AuraAccentText
-import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraOnAccent
-import com.piroman.elara.ui.theme.AuraOutline
-import com.piroman.elara.ui.theme.AuraSurface
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraWarning
+import com.piroman.elara.ui.theme.ElaraTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,10 +75,13 @@ fun SourceSettingsDialog(
     dataSaverEnabled: Boolean = false,
     onDataSaverChange: (Boolean) -> Unit = {}
 ) {
+    val colors = ElaraTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupMessage by remember { mutableStateOf<String?>(null) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    val maxContentHeight = (LocalConfiguration.current.screenHeightDp.dp - 230.dp)
+        .coerceAtLeast(220.dp)
 
     // SAF, not a file path: the user picks the destination, the app needs no
     // storage permission, and it works the same on every Android version.
@@ -128,103 +127,84 @@ fun SourceSettingsDialog(
     // picker opens — asking afterwards would invite the user to choose a file and
     // only then discover the action was destructive.
     if (showRestoreConfirm) {
-        AlertDialog(
+        ElaraDialog(
             onDismissRequest = { showRestoreConfirm = false },
-            title = {
+            title = "Replace your library?",
+            confirmLabel = "Choose file",
+            onConfirm = {
+                showRestoreConfirm = false
+                importLauncher.launch(arrayOf("application/json"))
+            },
+            dismissLabel = "Cancel",
+            destructive = true,
+            content = {
                 Text(
-                    "Replace your library?",
-                    color = AuraTextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+                    text = "Restoring replaces every playlist, liked song, history entry and play count on this device with what is in the backup file. This cannot be undone.",
+                    style = ElaraTheme.type.body,
+                    color = colors.textSecondary
                 )
-            },
-            text = {
-                Text(
-                    "Restoring replaces every playlist, liked song, history entry and play count on this device with what is in the backup file. This cannot be undone.",
-                    color = AuraTextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showRestoreConfirm = false
-                    importLauncher.launch(arrayOf("application/json"))
-                }) {
-                    Text("Choose file", color = AuraError, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRestoreConfirm = false }) {
-                    Text("Cancel", color = AuraTextSecondary)
-                }
-            },
-            containerColor = AuraSurface,
-            shape = RoundedCornerShape(20.dp)
+            }
         )
     }
 
-    AlertDialog(
+    ElaraDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                "Music Source",
-                color = AuraTextPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
-        },
-        text = {
-            Column {
+        title = "Music Source",
+        confirmLabel = "Done",
+        onConfirm = onDismiss,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxContentHeight)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
-                    "Where ELARA searches and plays music from.",
-                    color = AuraTextSecondary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    text = "Where ELARA searches and plays music from.",
+                    style = ElaraTheme.type.body,
+                    color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
                 SourceSetting.entries.forEach { setting ->
+                    val selected = setting == current
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (setting == current) AuraAccentSoft else Color.Transparent)
-                            .clickable { onSelect(setting) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        RadioButton(
-                            selected = setting == current,
-                            onClick = { onSelect(setting) },
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = AuraAccent,
-                                unselectedColor = AuraTextSecondary
+                            .background(if (selected) colors.accentSoft else Color.Transparent)
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(setting) }
                             )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        ElaraRadio(selected = selected)
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                setting.label,
-                                color = AuraTextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
+                                text = setting.label,
+                                style = ElaraTheme.type.rowTitle,
+                                color = colors.textPrimary
                             )
                             Text(
-                                when (setting) {
+                                text = when (setting) {
                                     SourceSetting.AUTO -> "Search both, tagged by source"
                                     SourceSetting.JIOSAAVN -> "JioSaavn only"
                                     SourceSetting.YOUTUBE_MUSIC -> "YouTube Music only"
                                 },
-                                color = AuraTextSecondary,
-                                fontSize = 12.sp
+                                style = ElaraTheme.type.rowSubtitle,
+                                color = colors.textSecondary
                             )
                         }
-                        if (setting == current) {
+                        if (selected) {
                             Icon(
-                                Icons.Default.Check,
+                                imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = AuraAccent
+                                tint = colors.accent,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -242,28 +222,19 @@ fun SourceSettingsDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Data saver",
-                            color = AuraTextPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Data saver",
+                            style = ElaraTheme.type.rowTitle,
+                            color = colors.textPrimary
                         )
                         Text(
-                            "Avoid background network use for autoplay and batch downloads.",
-                            color = AuraTextSecondary,
-                            fontSize = 12.sp
+                            text = "Avoid background network use for autoplay and batch downloads.",
+                            style = ElaraTheme.type.rowSubtitle,
+                            color = colors.textSecondary
                         )
                     }
-                    Switch(
+                    ElaraSwitch(
                         checked = dataSaverEnabled,
-                        onCheckedChange = onDataSaverChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = AuraSurface,
-                            checkedTrackColor = AuraAccent,
-                            checkedBorderColor = AuraAccent,
-                            uncheckedThumbColor = AuraTextSecondary,
-                            uncheckedTrackColor = AuraAccentSoft,
-                            uncheckedBorderColor = AuraOutline
-                        )
+                        onCheckedChange = onDataSaverChange
                     )
                 }
 
@@ -271,40 +242,44 @@ fun SourceSettingsDialog(
 
                 // ── Backup & restore ───────────────────────────────────
                 Text(
-                    "Backup",
-                    color = AuraTextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    text = "Backup",
+                    style = ElaraTheme.type.rowTitle.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
                 )
                 Text(
-                    "Save your playlists, liked songs, history and play counts to a file, or bring them back. Useful before a reinstall.",
-                    color = AuraTextSecondary,
-                    fontSize = 12.sp
+                    text = "Save your playlists, liked songs, history and play counts to a file, or bring them back. Useful before a reinstall.",
+                    style = ElaraTheme.type.rowSubtitle,
+                    color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row {
-                    TextButton(onClick = {
-                        backupMessage = null
-                        exportLauncher.launch(backupFileName())
-                    }) {
-                        Icon(Icons.Default.Backup, contentDescription = null, tint = AuraAccentText, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Export", color = AuraAccentText, fontSize = 13.sp)
-                    }
-                    TextButton(onClick = {
-                        backupMessage = null
-                        showRestoreConfirm = true
-                    }) {
-                        Icon(Icons.Default.Restore, contentDescription = null, tint = AuraAccentText, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Restore", color = AuraAccentText, fontSize = 13.sp)
-                    }
+                    SourceTextAction(
+                        icon = Icons.Default.Backup,
+                        label = "Export",
+                        tint = colors.accent,
+                        onClick = {
+                            backupMessage = null
+                            exportLauncher.launch(backupFileName())
+                        }
+                    )
+                    SourceTextAction(
+                        icon = Icons.Default.Restore,
+                        label = "Restore",
+                        tint = colors.accent,
+                        onClick = {
+                            backupMessage = null
+                            showRestoreConfirm = true
+                        }
+                    )
                 }
                 backupMessage?.let { message ->
                     Text(
-                        message,
-                        color = AuraTextSecondary,
-                        fontSize = 11.sp,
+                        text = message,
+                        style = ElaraTheme.type.rowSubtitle.copy(
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp
+                        ),
+                        color = colors.textSecondary,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -312,61 +287,118 @@ fun SourceSettingsDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // ── Diagnostics (download/playback failures) ────────────
-                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                val clipboard = LocalClipboardManager.current
                 var diagLines by remember { mutableStateOf(listOf<String>()) }
 
-                TextButton(onClick = {
-                    // Off the main thread. This used to `readText()` the whole
-                    // log — which grows on every playback failure — just to keep
-                    // the last 30 lines, blocking the UI thread while it did.
-                    scope.launch {
-                        diagLines = PlaybackDiagnostics.tail(context, 30)
+                SourceTextAction(
+                    icon = Icons.Default.BugReport,
+                    label = "Load diagnostics log",
+                    tint = colors.warning,
+                    onClick = {
+                        // Off the main thread. This used to `readText()` the whole
+                        // log — which grows on every playback failure — just to keep
+                        // the last 30 lines, blocking the UI thread while it did.
+                        scope.launch {
+                            diagLines = PlaybackDiagnostics.tail(context, 30)
+                        }
                     }
-                }) {
-                    Icon(
-                        Icons.Default.BugReport,
-                        contentDescription = null,
-                        tint = AuraWarning,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Load diagnostics log", color = AuraWarning, fontSize = 13.sp)
-                }
+                )
 
                 if (diagLines.isNotEmpty()) {
-                    Text(
-                        diagLines.joinToString("\n"),
-                        color = AuraTextSecondary,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(140.dp)
-                            .verticalScroll(rememberScrollState())
-                    )
-                    TextButton(onClick = {
-                        clipboard.setText(
-                            androidx.compose.ui.text.AnnotatedString(diagLines.joinToString("\n"))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.pillFill)
+                    ) {
+                        Text(
+                            text = diagLines.joinToString("\n"),
+                            style = ElaraTheme.type.rowSubtitle.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp
+                            ),
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(10.dp)
                         )
-                    }) {
-                        Text("Copy to clipboard", color = AuraAccentText, fontSize = 13.sp)
                     }
+                    SourceTextAction(
+                        icon = null,
+                        label = "Copy to clipboard",
+                        tint = colors.accent,
+                        onClick = {
+                            clipboard.setText(
+                                AnnotatedString(diagLines.joinToString("\n"))
+                            )
+                        }
+                    )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AuraAccent,
-                    contentColor = AuraOnAccent
-                )
-            ) { Text("Done", fontWeight = FontWeight.SemiBold) }
-        },
-        containerColor = AuraSurface,
-        shape = RoundedCornerShape(20.dp)
+        }
     )
+}
+
+@Composable
+private fun ElaraRadio(selected: Boolean) {
+    val colors = ElaraTheme.colors
+    Box(
+        modifier = Modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .border(
+                width = 2.dp,
+                color = if (selected) colors.accent else colors.textSecondary,
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourceTextAction(
+    icon: ImageVector?,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = label,
+            style = ElaraTheme.type.action,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 /**
