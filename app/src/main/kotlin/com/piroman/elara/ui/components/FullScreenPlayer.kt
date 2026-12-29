@@ -7,6 +7,8 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -147,7 +149,8 @@ fun FullScreenPlayer(
 
     val colors = ElaraTheme.colors
     val backdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.NOW_PLAYING)
-    PlayerSystemBars(background = backdrop.bottom)
+    val upNextBackdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.UP_NEXT)
+    PlayerSystemBars(background = if (isQueueOpen) upNextBackdrop.bottom else backdrop.bottom)
 
     BackHandler(enabled = true) {
         when {
@@ -378,15 +381,23 @@ fun FullScreenPlayer(
             }
         }
 
-        // Temporary queue placeholder until Task 10 replaces the legacy drawer
-        // with UpNextScreen. Rendered inside the player layer so it sits above
-        // the artwork rather than behind it.
-        QueueDrawer(
-            viewModel = viewModel,
-            isOpen = isQueueOpen,
-            onDismiss = { viewModel.setQueueOpen(false) },
+        // Up Next is a full-screen layer inside the player overlay with its
+        // own Up Next backdrop variant; Back closes it before anything else.
+        AnimatedVisibility(
+            visible = isQueueOpen,
+            enter = slideInVertically(tween(Motion.Expressive)) { it } +
+                fadeIn(tween(Motion.Expressive)),
+            exit = slideOutVertically(tween(Motion.Standard)) { it } +
+                fadeOut(tween(Motion.Standard)),
             modifier = Modifier.fillMaxSize()
-        )
+        ) {
+            UpNextScreen(
+                viewModel = viewModel,
+                onClose = { viewModel.setQueueOpen(false) },
+                modifier = Modifier.fillMaxSize(),
+                onOpenArtist = onOpenArtist
+            )
+        }
     }
 
     if (showPlaybackSheet) {

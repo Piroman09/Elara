@@ -448,16 +448,8 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                 }
             }
 
-            // Legacy queue drawer while the shell is collapsed. The full-screen
-            // player renders its own queue layer while expanded.
-            if (!isPlayerExpanded) {
-                QueueDrawer(
-                    viewModel = viewModel,
-                    isOpen = isQueueOpen,
-                    onDismiss = { viewModel.setQueueOpen(false) },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            // Up Next is hosted inside FullScreenPlayer (Task 10); the queue can
+            // only be opened from the expanded player, so no shell copy is needed.
 
             // Layer 3: full-screen player overlay, above the shell.
             AnimatedVisibility(
