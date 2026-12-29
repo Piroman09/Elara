@@ -2,6 +2,7 @@ package com.piroman.elara.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,12 +11,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.piroman.elara.data.model.Track
@@ -49,16 +53,22 @@ private fun tabIcon(tab: ElaraTab): ImageVector = when (tab) {
     ElaraTab.SEARCH -> ElaraIcons.Search
 }
 
-/** 52 dp content navigation bar plus the system navigation inset, on chrome. */
+/**
+ * 52 dp content navigation bar plus the system navigation inset, on chrome.
+ * The 1 dp top hairline is drawn only when no mini player supplies the edge.
+ */
 @Composable
 fun ElaraBottomBar(
     selected: ElaraTab,
     onSelect: (ElaraTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showTopDivider: Boolean = true
 ) {
     val colors = ElaraTheme.colors
     Column(modifier = modifier.fillMaxWidth().background(colors.chrome)) {
-        ElaraDivider()
+        if (showTopDivider) {
+            ElaraDivider()
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -76,17 +86,18 @@ fun ElaraBottomBar(
                             selected = isSelected,
                             role = Role.Tab,
                             onClick = { onSelect(tab) }
-                        ),
+                        )
+                        .testTag("tab_${tab.route}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = tabIcon(tab),
                         contentDescription = null,
                         tint = tint,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = tab.label,
                         style = ElaraTheme.type.navLabel,
@@ -99,7 +110,10 @@ fun ElaraBottomBar(
     }
 }
 
-/** 66 dp mini player with 46 dp art, title/artist, play/pause and next. */
+/**
+ * 66 dp mini player with 1 dp top and bottom hairlines, 46 dp artwork at
+ * start 20 dp, title at x=81 with no artist line, and 48 dp play/next targets.
+ */
 @Composable
 fun ElaraMiniPlayer(
     track: Track,
@@ -110,69 +124,67 @@ fun ElaraMiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val colors = ElaraTheme.colors
-    Column(modifier = modifier.fillMaxWidth().background(colors.chrome)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.chrome)
+            .testTag("mini_player")
+    ) {
+        ElaraDivider()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp)
-                .padding(start = 12.dp, end = 8.dp),
+                .height(66.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onExpand),
+                    .clickable(role = Role.Button, onClick = onExpand)
+                    .semantics { contentDescription = "Open player" }
+                    .padding(start = 20.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TrackArtwork(
                     url = track.albumArt,
                     size = 46.dp,
-                    cornerRadius = 6.dp,
+                    cornerRadius = 8.dp,
                     contentDescription = null
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
-                ) {
-                    Text(
-                        text = track.title,
-                        style = ElaraTheme.type.miniTitle,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = track.artist.orEmpty(),
-                        style = ElaraTheme.type.rowSubtitle,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Spacer(modifier = Modifier.width(15.dp))
+                Text(
+                    text = track.title,
+                    style = ElaraTheme.type.miniTitle,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onTogglePlay),
+                    .clickable(role = Role.Button, onClick = onTogglePlay)
+                    .testTag("mini_play"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (isPlaying) ElaraIcons.Pause else ElaraIcons.Play,
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     tint = colors.textPrimary,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier
+                        .size(24.dp)
+                        .offset(x = 8.dp)
                 )
             }
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onNext),
+                    .clickable(role = Role.Button, onClick = onNext)
+                    .testTag("mini_next"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -182,6 +194,7 @@ fun ElaraMiniPlayer(
                     modifier = Modifier.size(24.dp)
                 )
             }
+            Spacer(modifier = Modifier.width(10.dp))
         }
         ElaraDivider()
     }

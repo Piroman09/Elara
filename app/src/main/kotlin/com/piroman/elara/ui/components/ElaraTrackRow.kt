@@ -79,16 +79,16 @@ fun ElaraTrackRow(
                 .fillMaxWidth()
                 .heightIn(min = rowHeight)
                 .then(clickModifier)
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(start = 20.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TrackArtwork(
                 url = track.albumArt,
                 size = artworkSize,
-                cornerRadius = 6.dp,
+                cornerRadius = 8.dp,
                 contentDescription = null
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -123,7 +123,7 @@ fun ElaraTrackRow(
             }
         }
         if (showDivider) {
-            ElaraDivider(startInset = dividerStartInset, endInset = 16.dp)
+            ElaraDivider(startInset = dividerStartInset, endInset = 20.dp)
         }
     }
 }
@@ -160,8 +160,11 @@ private fun SubtitleAndProgress(
                 text = DownloadProgressFormat.label(downloading.progress) ?: "Downloading",
                 style = ElaraTheme.type.progressLabel,
                 color = colors.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.height(14.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
             )
             Spacer(modifier = Modifier.height(1.dp))
             ThinProgressBar(

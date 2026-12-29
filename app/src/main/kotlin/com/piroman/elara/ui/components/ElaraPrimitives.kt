@@ -80,7 +80,7 @@ fun ElaraLargeHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 4.dp)
+                .padding(start = 20.dp, end = 13.dp)
                 .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -99,8 +99,7 @@ fun ElaraLargeHeader(
             }
         }
         if (showDivider) {
-            Spacer(modifier = Modifier.height(8.dp))
-            ElaraDivider()
+            ElaraDivider(startInset = 20.dp, endInset = 20.dp)
         }
     }
 }
@@ -127,7 +126,7 @@ fun ElaraCompactHeader(
                     .clip(RoundedCornerShape(50))
                     .clickable(role = Role.Button, onClick = onBack)
                     .heightIn(min = 48.dp)
-                    .padding(start = 10.dp, end = 10.dp),
+                    .padding(start = 12.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -488,7 +487,7 @@ fun ElaraMenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 49.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -500,7 +499,7 @@ fun ElaraMenuRow(
                 tint = if (enabled) colors.accent else colors.textDisabled,
                 modifier = Modifier.size(24.dp)
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(20.dp))
         }
         Text(
             text = label,
