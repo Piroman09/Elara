@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +38,18 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.data.ElaraDerivations
+import com.piroman.elara.ui.screens.ArtistScreen
 import com.piroman.elara.ui.screens.BrowsePlaylistScreen
 import com.piroman.elara.ui.screens.DownloadsScreen
 import com.piroman.elara.ui.screens.HomeScreen
+import com.piroman.elara.ui.screens.LibraryAlbumsScreen
+import com.piroman.elara.ui.screens.LibraryArtistsScreen
+import com.piroman.elara.ui.screens.LibraryPlaylistsScreen
 import com.piroman.elara.ui.screens.LibraryScreen
+import com.piroman.elara.ui.screens.LibrarySongsScreen
 import com.piroman.elara.ui.screens.ListeningStatsScreen
 import com.piroman.elara.ui.screens.PlayerSettingsScreen
 import com.piroman.elara.ui.screens.PlaylistDetailScreen
@@ -50,6 +57,8 @@ import com.piroman.elara.ui.screens.SearchScreen
 import com.piroman.elara.ui.screens.SettingsHubScreen
 import com.piroman.elara.ui.screens.TrackListScreen
 import com.piroman.elara.ui.screens.WrappedScreen
+import com.piroman.elara.ui.screens.rememberArtistPool
+import com.piroman.elara.ui.screens.rememberArtistTracks
 import com.piroman.elara.ui.theme.ElaraTheme
 
 private fun screenEnter(): EnterTransition = fadeIn(tween(120))
@@ -75,9 +84,18 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
     // mini player does not need the tick; it stays a leaf-level concern.
 
     var ownerTab by rememberSaveable { mutableStateOf(ElaraTab.HOME) }
+    var artistSeed by remember { mutableStateOf<Track?>(null) }
     val rootTabRoutes = remember { ElaraTab.entries.map { it.route }.toSet() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Returning to a root tab (Back or tab tap) always re-syncs the active tab.
+    LaunchedEffect(currentRoute) {
+        val root = ElaraTab.entries.firstOrNull { it.route == currentRoute }
+        if (root != null) {
+            ownerTab = root
+        }
+    }
 
     val density = LocalDensity.current
     val navBarBottomDp = with(density) {
@@ -115,6 +133,32 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
         }
     }
 
+    fun openDetail(route: String, owner: ElaraTab? = null) {
+        if (owner != null) {
+            ownerTab = owner
+        }
+        navController.navigate(route)
+    }
+
+    fun openArtist(name: String, seed: Track?) {
+        artistSeed = seed
+        openDetail("artist/" + ElaraDerivations.encodeRouteLabel(ElaraDerivations.normalizeArtistName(name)))
+    }
+
+    fun openAlbum(artist: String, album: String) {
+        openDetail(
+            "album_tracks/${ElaraDerivations.encodeRouteLabel(artist)}/" +
+                ElaraDerivations.encodeRouteLabel(album)
+        )
+    }
+
+    fun openLibraryList(route: String) {
+        ownerTab = ElaraTab.LIBRARY
+        navController.navigate(route) {
+            popUpTo("settings") { inclusive = true }
+        }
+    }
+
     CompositionLocalProvider(LocalShellBottomInset provides shellInset) {
         Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
             // Layer 1: the shell. Always composed so screens keep scroll state.
@@ -143,11 +187,14 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
 
                 composable(ElaraTab.LIBRARY.route) {
                     LibraryScreen(
-                        viewModel,
-                        onOpenPlaylist = { id -> navController.navigate("playlist/$id") },
-                        onOpenDownloads = { navController.navigate("downloads") },
-                        onOpenStats = { navController.navigate("listening_stats") },
-                        onOpenWrapped = { navController.navigate("wrapped") }
+                        viewModel = viewModel,
+                        onOpenPlaylists = { openDetail("library/playlists", ElaraTab.LIBRARY) },
+                        onOpenArtists = { openDetail("library/artists", ElaraTab.LIBRARY) },
+                        onOpenAlbums = { openDetail("library/albums", ElaraTab.LIBRARY) },
+                        onOpenSongs = { openDetail("library/songs", ElaraTab.LIBRARY) },
+                        onOpenSettings = { openDetail("settings") },
+                        onOpenPlaylist = { id -> openDetail("playlist/$id", ElaraTab.LIBRARY) },
+                        onOpenDownloads = { openDetail("downloads", ElaraTab.LIBRARY) }
                     )
                 }
 
@@ -157,10 +204,10 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                     SettingsHubScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
-                        onOpenPlaylists = {},
-                        onOpenArtists = {},
-                        onOpenAlbums = {},
-                        onOpenSongs = {},
+                        onOpenPlaylists = { openLibraryList("library/playlists") },
+                        onOpenArtists = { openLibraryList("library/artists") },
+                        onOpenAlbums = { openLibraryList("library/albums") },
+                        onOpenSongs = { openLibraryList("library/songs") },
                         onOpenPlayerSettings = { navController.navigate("player_settings") },
                         onOpenDownloads = { navController.navigate("downloads") },
                         onOpenStats = { navController.navigate("listening_stats") },
@@ -179,8 +226,118 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                         title = recent.title,
                         tracks = recent.tracks,
                         onBack = { navController.popBackStack() },
-                        onOpenArtist = { _, _ -> },
-                        onOpenAlbum = { _, _ -> }
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
+
+                composable("library/playlists") {
+                    LibraryPlaylistsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenPlaylist = { id -> openDetail("playlist/$id", ElaraTab.LIBRARY) },
+                        onOpenDownloads = { openDetail("downloads", ElaraTab.LIBRARY) }
+                    )
+                }
+
+                composable("library/artists") {
+                    LibraryArtistsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) }
+                    )
+                }
+
+                composable("library/albums") {
+                    LibraryAlbumsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
+
+                composable("library/songs") {
+                    LibrarySongsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
+
+                composable("artist/{artistName}") { entry ->
+                    val encoded = entry.arguments?.getString("artistName") ?: return@composable
+                    val decodedName = remember(encoded) {
+                        ElaraDerivations.decodeRouteLabel(encoded)
+                    }
+                    val seed = artistSeed?.takeIf {
+                        ElaraDerivations.normalizeArtistName(it.artist)
+                            .equals(decodedName, ignoreCase = true)
+                    }
+                    ArtistScreen(
+                        viewModel = viewModel,
+                        artistName = decodedName,
+                        seedTrack = seed,
+                        onBack = { navController.popBackStack() },
+                        onOpenAllSongs = {
+                            openDetail(
+                                "artist_tracks/" +
+                                    ElaraDerivations.encodeRouteLabel(decodedName)
+                            )
+                        },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
+
+                composable("artist_tracks/{artistName}") { entry ->
+                    val encoded = entry.arguments?.getString("artistName") ?: return@composable
+                    val decodedName = remember(encoded) {
+                        ElaraDerivations.decodeRouteLabel(encoded)
+                    }
+                    val seed = artistSeed?.takeIf {
+                        ElaraDerivations.normalizeArtistName(it.artist)
+                            .equals(decodedName, ignoreCase = true)
+                    }
+                    val tracks = rememberArtistTracks(
+                        viewModel = viewModel,
+                        artistName = decodedName,
+                        seedTrack = seed
+                    )
+                    TrackListScreen(
+                        viewModel = viewModel,
+                        title = decodedName,
+                        tracks = tracks,
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
+                    )
+                }
+
+                composable("album_tracks/{artist}/{album}") { entry ->
+                    val encodedArtist = entry.arguments?.getString("artist") ?: return@composable
+                    val encodedAlbum = entry.arguments?.getString("album") ?: return@composable
+                    val decodedArtist = remember(encodedArtist) {
+                        ElaraDerivations.decodeRouteLabel(encodedArtist)
+                    }
+                    val decodedAlbum = remember(encodedAlbum) {
+                        ElaraDerivations.decodeRouteLabel(encodedAlbum)
+                    }
+                    val seed = artistSeed?.takeIf {
+                        ElaraDerivations.normalizeArtistName(it.artist)
+                            .equals(decodedArtist, ignoreCase = true)
+                    }
+                    val pool = rememberArtistPool(viewModel = viewModel, seedTrack = seed)
+                    val tracks = remember(pool, decodedArtist, decodedAlbum) {
+                        ElaraDerivations.albumTracks(pool, decodedArtist, decodedAlbum)
+                    }
+                    TrackListScreen(
+                        viewModel = viewModel,
+                        title = decodedAlbum,
+                        tracks = tracks,
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
                     )
                 }
 

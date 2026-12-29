@@ -1,8 +1,8 @@
 package com.piroman.elara.ui.data
 
 import com.piroman.elara.data.download.DownloadManager
-import com.piroman.elara.data.model.Playlist
 import com.piroman.elara.data.model.Track
+import com.piroman.elara.data.playlist.Playlist
 import com.piroman.elara.data.repository.MusicRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +28,7 @@ class ElaraDerivationsTest {
     )
 
     private fun playlist(id: String, name: String, tracks: List<Track>) =
-        Playlist(id = id, name = name, description = "", coverArt = "", tracks = tracks)
+        Playlist(id = id, name = name, tracks = tracks)
 
     @Test
     fun libraryPoolDedupesAndOrders() {

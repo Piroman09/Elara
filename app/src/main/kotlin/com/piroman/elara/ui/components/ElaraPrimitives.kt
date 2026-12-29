@@ -117,7 +117,7 @@ fun ElaraCompactHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp)
+                .padding(start = 8.dp, end = 20.dp)
                 .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -144,10 +144,7 @@ fun ElaraCompactHeader(
             }
             Spacer(modifier = Modifier.weight(1f))
             if (right != null) {
-                Box(
-                    modifier = Modifier.padding(end = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     right()
                 }
             }

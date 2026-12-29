@@ -152,13 +152,14 @@ fun ElaraPlaylistCover(
     name: String,
     seed: String,
     modifier: Modifier = Modifier,
-    size: Dp = 150.dp
+    size: Dp = 150.dp,
+    cornerRadius: Dp = 10.dp
 ) {
     val key = seed.ifBlank { name }
     val hash = key.hashCode()
     val positive = if (hash == Int.MIN_VALUE) 0 else kotlin.math.abs(hash)
     val pair = PlaylistCoverPalette[positive % PlaylistCoverPalette.size]
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(cornerRadius)
     val letter = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "♪"
 
     Box(
@@ -241,7 +242,7 @@ private fun ElaraTileLayout(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = subtitle,
             style = ElaraTheme.type.rowSubtitle,

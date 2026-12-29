@@ -2,8 +2,8 @@ package com.piroman.elara.ui.data
 
 import com.piroman.elara.data.download.DownloadManager
 import com.piroman.elara.data.download.DownloadProgressFormat
-import com.piroman.elara.data.model.Playlist
 import com.piroman.elara.data.model.Track
+import com.piroman.elara.data.playlist.Playlist
 import com.piroman.elara.data.repository.MusicRepository
 import java.util.Base64
 import java.util.Locale

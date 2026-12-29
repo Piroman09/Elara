@@ -117,7 +117,7 @@ fun ElaraTrackRow(
                 } else {
                     ElaraTrackPlusButton(
                         onClick = onMore,
-                        contentDescription = "More options for ${track.title}"
+                        contentDescription = "Track options for ${track.title}"
                     )
                 }
             }
