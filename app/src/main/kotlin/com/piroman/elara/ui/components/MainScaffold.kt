@@ -366,7 +366,9 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                     PlaylistDetailScreen(
                         viewModel = viewModel,
                         playlistId = playlistId,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
                     )
                 }
 
@@ -376,7 +378,9 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                         onBack = {
                             viewModel.clearBrowsePlaylist()
                             navController.popBackStack()
-                        }
+                        },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
                     )
                 }
 
