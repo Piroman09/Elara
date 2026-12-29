@@ -357,7 +357,9 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                 composable("downloads") {
                     DownloadsScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
+                        onOpenAlbum = { artist, album -> openAlbum(artist, album) }
                     )
                 }
 

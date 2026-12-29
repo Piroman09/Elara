@@ -341,7 +341,7 @@ fun ElaraSearchField(
     }
 }
 
-/** Material-free switch: 48×28 track with a 22 dp thumb in a 56×48 target. */
+/** Material-free switch: 44×26 track with a white 20 dp thumb in a 56×48 target. */
 @Composable
 fun ElaraSwitch(
     checked: Boolean,
@@ -351,7 +351,7 @@ fun ElaraSwitch(
 ) {
     val colors = ElaraTheme.colors
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 23.dp else 3.dp,
+        targetValue = if (checked) 21.dp else 3.dp,
         animationSpec = tween(durationMillis = 140),
         label = "ElaraSwitchThumb"
     )
@@ -360,11 +360,6 @@ fun ElaraSwitch(
         !enabled -> colors.divider
         checked -> colors.accent
         else -> colors.pillFill
-    }
-    val thumbColor = when {
-        !enabled -> colors.chevron
-        checked -> colors.onAccent
-        else -> colors.textSecondary
     }
     Box(
         modifier = modifier
@@ -381,8 +376,8 @@ fun ElaraSwitch(
     ) {
         Box(
             modifier = Modifier
-                .width(48.dp)
-                .height(28.dp)
+                .width(44.dp)
+                .height(26.dp)
                 .clip(trackShape)
                 .background(trackColor)
                 .then(if (!checked) Modifier.border(1.dp, colors.divider, trackShape) else Modifier)
@@ -390,9 +385,9 @@ fun ElaraSwitch(
             Box(
                 modifier = Modifier
                     .offset(x = thumbOffset, y = 3.dp)
-                    .size(22.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
-                    .background(thumbColor)
+                    .background(Color.White)
             )
         }
     }
@@ -419,13 +414,13 @@ fun ElaraSlider(
             thumbColor = colors.accent,
             activeTrackColor = colors.accent,
             activeTickColor = colors.onAccent,
-            inactiveTrackColor = colors.divider,
+            inactiveTrackColor = colors.pillFill,
             inactiveTickColor = colors.chevron
         )
     )
 }
 
-/** Equal-weight segmented selector using accentSoft as the selected state. */
+/** Equal-weight segmented selector in a pillFill container with 4 dp padding. */
 @Composable
 fun <T> ElaraSegmented(
     options: List<T>,
@@ -439,17 +434,19 @@ fun <T> ElaraSegmented(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(colors.pillFill)
-            .padding(3.dp),
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { option ->
             val isSelected = option == selected
+            val selectedFill = if (colors.isDark) colors.accentSoft else colors.accent
+            val selectedText = if (colors.isDark) colors.accent else colors.onAccent
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) colors.accentSoft else Color.Transparent)
+                    .background(if (isSelected) selectedFill else Color.Transparent)
                     .selectable(
                         selected = isSelected,
                         role = Role.RadioButton,
@@ -461,7 +458,7 @@ fun <T> ElaraSegmented(
                 Text(
                     text = label(option),
                     style = ElaraTheme.type.action,
-                    color = if (isSelected) colors.accent else colors.textSecondary,
+                    color = if (isSelected) selectedText else colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

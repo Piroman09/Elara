@@ -4,16 +4,15 @@ import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,72 +23,60 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
-import com.piroman.elara.BuildConfig
-import com.piroman.elara.data.model.SpeedMode
-import com.piroman.elara.data.model.ThemeMode
-import com.piroman.elara.data.update.UpdateInstaller
-import com.piroman.elara.data.update.UpdateState
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
+import com.piroman.elara.BuildConfig
+import com.piroman.elara.data.model.SpeedMode
+import com.piroman.elara.data.model.ThemeMode
+import com.piroman.elara.data.update.UpdateInstaller
+import com.piroman.elara.data.update.UpdateState
 import com.piroman.elara.ui.MainViewModel
-import com.piroman.elara.ui.components.AuraAmbientBackground
-import com.piroman.elara.ui.components.AuraLargeTitle
-import com.piroman.elara.ui.theme.AuraAccent
-import com.piroman.elara.ui.theme.AuraAccentSoft
-import com.piroman.elara.ui.theme.AuraAccentText
-import com.piroman.elara.ui.theme.AuraError
-import com.piroman.elara.ui.theme.AuraOnAccent
-import com.piroman.elara.ui.theme.AuraOutline
-import com.piroman.elara.ui.theme.AuraSurface
-import com.piroman.elara.ui.theme.AuraTextPrimary
-import com.piroman.elara.ui.theme.AuraTextSecondary
-import com.piroman.elara.ui.theme.AuraTextTertiary
+import com.piroman.elara.ui.components.ElaraCompactHeader
+import com.piroman.elara.ui.components.ElaraDivider
+import com.piroman.elara.ui.components.ElaraIcons
+import com.piroman.elara.ui.components.ElaraPill
+import com.piroman.elara.ui.components.ElaraSegmented
+import com.piroman.elara.ui.components.ElaraSlider
+import com.piroman.elara.ui.components.ElaraSwitch
+import com.piroman.elara.ui.components.LocalShellBottomInset
+import com.piroman.elara.ui.theme.ElaraTheme
+import kotlin.math.roundToInt
 
 /**
- * Player Settings screen: grouped cards on the Aura canvas.
+ * Player Settings screen: grouped cards on the Elara canvas.
  *
- * Sections: APPEARANCE (theme), PLAYBACK (autoplay, smart shuffle, fade out, equalizer),
- * NETWORK (data saver) and UPDATES (app updater).
- * Each card has rounded corners and a 1 dp outline, and rows carry an
- * icon circle, title, description and a control.
+ * Sections: APPEARANCE (theme), PLAYBACK (speed, autoplay, smart shuffle,
+ * fade out, equalizer), NETWORK (data saver) and UPDATES (app updater).
+ * Each card has rounded corners and rows carry an accent icon circle, title,
+ * description and a control.
  */
 @Composable
 fun PlayerSettingsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
+    val colors = ElaraTheme.colors
     val context = LocalContext.current
     val autoplay by viewModel.autoplayEnabled.collectAsState()
     val crossfade by viewModel.crossfadeSeconds.collectAsState()
@@ -97,37 +84,23 @@ fun PlayerSettingsScreen(
     val dataSaver by viewModel.dataSaverEnabled.collectAsState()
     val speedMode by viewModel.speedMode.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val bottomPadding = LocalShellBottomInset.current + 16.dp
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AuraAmbientBackground(Modifier.matchParentSize(), intensity = 0.45f)
+    Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = AuraTextPrimary
-                    )
-                }
-            }
+            ElaraCompactHeader(
+                title = "Player settings",
+                onBack = onBack
+            )
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 100.dp)
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = bottomPadding
+                )
             ) {
-                item {
-                    AuraLargeTitle(
-                        "Player settings",
-                        modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
-                    )
-                }
-
                 item { SectionHeader("APPEARANCE") }
 
                 item {
@@ -136,38 +109,34 @@ fun PlayerSettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 56.dp)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(
+                                    start = 14.dp,
+                                    end = 14.dp,
+                                    top = 10.dp,
+                                    bottom = 8.dp
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconPill(Icons.Default.Contrast)
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Theme",
-                                    color = AuraTextPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = when (themeMode) {
-                                        ThemeMode.SYSTEM -> "Following your phone's setting"
-                                        ThemeMode.LIGHT -> "Always light"
-                                        ThemeMode.DARK -> "Always dark"
-                                    },
-                                    color = AuraTextSecondary,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            SettingLabels(
+                                title = "Theme",
+                                description = when (themeMode) {
+                                    ThemeMode.SYSTEM -> "Following your phone's setting"
+                                    ThemeMode.LIGHT -> "Always light"
+                                    ThemeMode.DARK -> "Always dark"
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                        SegmentedChoice(
+                        ElaraSegmented(
                             options = ThemeMode.entries,
                             selected = themeMode,
                             label = { it.label },
                             onSelect = { viewModel.setThemeMode(it) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
                         )
                     }
                 }
@@ -185,34 +154,30 @@ fun PlayerSettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 56.dp)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(
+                                    start = 14.dp,
+                                    end = 14.dp,
+                                    top = 10.dp,
+                                    bottom = 8.dp
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconPill(Icons.Default.Speed)
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Speed",
-                                    color = AuraTextPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = "Slowed drops pitch, Nightcore lifts it.",
-                                    color = AuraTextSecondary,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            SettingLabels(
+                                title = "Speed",
+                                description = "Slowed drops pitch, Nightcore lifts it.",
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                        SegmentedChoice(
+                        ElaraSegmented(
                             options = SpeedMode.entries,
                             selected = speedMode,
                             label = { it.label },
                             onSelect = { viewModel.setSpeedMode(it) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
                         )
                     }
                 }
@@ -321,8 +286,11 @@ fun PlayerSettingsScreen(
                 item {
                     Text(
                         text = "made with ❤️ by piroman",
-                        color = AuraTextTertiary,
-                        fontSize = 10.sp,
+                        style = ElaraTheme.type.rowSubtitle.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        ),
+                        color = colors.textSecondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -336,42 +304,63 @@ fun PlayerSettingsScreen(
 
 @Composable
 private fun SectionHeader(text: String) {
+    val colors = ElaraTheme.colors
     Text(
         text = text.uppercase(),
-        color = AuraTextSecondary,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
+        style = ElaraTheme.type.albumOverline,
+        color = colors.textSecondary,
         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
     )
 }
 
 @Composable
 private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val colors = ElaraTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AuraSurface)
-            .border(1.dp, AuraOutline, RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.chrome),
         content = content
     )
 }
 
 @Composable
 private fun IconPill(icon: ImageVector) {
+    val colors = ElaraTheme.colors
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(AuraAccentSoft),
+            .background(colors.accentSoft),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AuraAccentText,
+            tint = colors.accent,
             modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun SettingLabels(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = ElaraTheme.colors
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = ElaraTheme.type.rowTitle,
+            color = colors.textPrimary
+        )
+        Text(
+            text = description,
+            style = ElaraTheme.type.rowSubtitle,
+            color = colors.textSecondary
         )
     }
 }
@@ -389,36 +378,19 @@ private fun ToggleRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconPill(icon)
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = AuraTextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = description,
-                color = AuraTextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
-            )
-        }
-        Switch(
+        Spacer(modifier = Modifier.width(12.dp))
+        SettingLabels(
+            title = title,
+            description = description,
+            modifier = Modifier.weight(1f)
+        )
+        ElaraSwitch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = AuraSurface,
-                checkedTrackColor = AuraAccent,
-                checkedBorderColor = AuraAccent,
-                uncheckedThumbColor = AuraTextSecondary,
-                uncheckedTrackColor = AuraAccentSoft,
-                uncheckedBorderColor = AuraOutline
-            )
+            onCheckedChange = onCheckedChange
         )
     }
 }
@@ -434,36 +406,27 @@ private fun SliderRow(
     onValueChange: (Float) -> Unit,
     valueLabel: String
 ) {
+    val colors = ElaraTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
             IconPill(icon)
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = AuraTextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = description,
-                    color = AuraTextSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-            }
+            Spacer(modifier = Modifier.width(12.dp))
+            SettingLabels(
+                title = title,
+                description = description,
+                modifier = Modifier.weight(1f)
+            )
             Text(
                 text = valueLabel,
-                color = AuraAccentText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                style = ElaraTheme.type.action,
+                color = colors.accent
             )
         }
 
@@ -472,16 +435,11 @@ private fun SliderRow(
         // Snap to even values (0, 2, 4, 6, 8, 10, 12)
         val snappedValue = (value / 2).toInt() * 2f
 
-        Slider(
+        ElaraSlider(
             value = snappedValue,
             onValueChange = { onValueChange((it / 2).toInt() * 2f) },
             valueRange = valueRange,
             steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = AuraAccent,
-                activeTrackColor = AuraAccent,
-                inactiveTrackColor = AuraAccentSoft
-            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -492,17 +450,18 @@ private fun SliderRow(
         ) {
             val labels = listOf("Off", "2s", "4s", "6s", "8s", "10s", "12s")
             labels.forEach { label ->
+                val selected =
+                    (label == "Off" && snappedValue == 0f) ||
+                        (label != "Off" &&
+                            label.removeSuffix("s").toIntOrNull() == snappedValue.toInt())
                 Text(
                     text = label,
-                    color = if (
-                        (label == "Off" && snappedValue == 0f) ||
-                        (label != "Off" && label.removeSuffix("s").toIntOrNull() == snappedValue.toInt())
-                    ) AuraAccentText else AuraTextTertiary,
-                    fontSize = 10.sp,
-                    fontWeight = if (
-                        (label == "Off" && snappedValue == 0f) ||
-                        (label != "Off" && label.removeSuffix("s").toIntOrNull() == snappedValue.toInt())
-                    ) FontWeight.SemiBold else FontWeight.Normal
+                    style = ElaraTheme.type.rowSubtitle.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    ),
+                    color = if (selected) colors.accent else colors.textSecondary
                 )
             }
         }
@@ -516,86 +475,39 @@ private fun ChevronRow(
     description: String,
     onClick: () -> Unit
 ) {
+    val colors = ElaraTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconPill(icon)
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = AuraTextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = description,
-                color = AuraTextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
-            )
-        }
+        Spacer(modifier = Modifier.width(12.dp))
+        SettingLabels(
+            title = title,
+            description = description,
+            modifier = Modifier.weight(1f)
+        )
         Icon(
-            imageVector = Icons.Filled.KeyboardArrowRight,
+            imageVector = ElaraIcons.ChevronRight,
             contentDescription = null,
-            tint = AuraTextSecondary,
-            modifier = Modifier.size(20.dp)
+            tint = colors.chevron,
+            modifier = Modifier.size(16.dp)
         )
     }
 }
 
 @Composable
-private fun <T> SegmentedChoice(
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) AuraAccent else Color.Transparent)
-                    .clickable { onSelect(option) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label(option),
-                    color = if (isSelected) AuraOnAccent else AuraTextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DividerLine() {
-    Spacer(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 70.dp)
-            .height(1.dp)
-            .background(AuraOutline)
-    )
+    ElaraDivider(startInset = 66.dp)
 }
 
 @Composable
 private fun UpdateCard(viewModel: MainViewModel) {
+    val colors = ElaraTheme.colors
     val context = LocalContext.current
     val state by viewModel.updateState.collectAsState()
     val current = state
@@ -607,37 +519,27 @@ private fun UpdateCard(viewModel: MainViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconPill(Icons.Default.SystemUpdate)
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "App updates",
-                        color = AuraTextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Elara ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                        color = AuraTextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
-                    )
-                }
+                Spacer(modifier = Modifier.width(12.dp))
+                SettingLabels(
+                    title = "App updates",
+                    description = "Elara ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = updateStatusText(current),
-                color = if (current is UpdateState.Failed) AuraError else AuraTextSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                style = ElaraTheme.type.rowSubtitle,
+                color = if (current is UpdateState.Failed) colors.error else colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -647,30 +549,31 @@ private fun UpdateCard(viewModel: MainViewModel) {
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = { viewModel.checkForUpdates(force = true) },
-                    enabled = checkEnabled
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(
+                            enabled = checkEnabled,
+                            role = Role.Button,
+                            onClick = { viewModel.checkForUpdates(force = true) }
+                        )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Check now",
-                        color = if (checkEnabled) AuraAccentText else AuraTextTertiary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = ElaraTheme.type.action,
+                        color = if (checkEnabled) colors.accent else colors.textDisabled,
+                        maxLines = 1
                     )
                 }
                 if (current is UpdateState.ReadyToInstall) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = { UpdateInstaller.install(context, current.apkPath) },
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AuraAccent,
-                            contentColor = AuraOnAccent
-                        )
-                    ) {
-                        Text("Install", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                    ElaraPill(
+                        text = "Install",
+                        onClick = { UpdateInstaller.install(context, current.apkPath) }
+                    )
                 }
             }
         }
