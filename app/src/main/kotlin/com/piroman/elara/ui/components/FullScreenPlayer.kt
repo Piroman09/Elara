@@ -120,7 +120,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Vertical space occupied by everything except the square artwork/lyrics stage. */
-private val PlayerNonArtHeight = 349.dp
+private val PlayerNonArtHeight = 361.dp
+private val PlayerTransportBottomGap = 12.dp
 private val PlayerStageGap = 32.dp
 private val PlayerInfoMargin = 30.dp
 private val PlayerDismissThreshold = 120.dp
@@ -333,6 +334,11 @@ fun FullScreenPlayer(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                // Push the transport row down to sit just above the bottom
+                // utility row, leaving breathing room above rather than an
+                // empty band below the controls.
+                Spacer(modifier = Modifier.weight(1f))
+
                 TransportControls(
                     playing = isPlaying && playbackError == null,
                     onPrevious = { viewModel.previous() },
@@ -348,7 +354,7 @@ fun FullScreenPlayer(
                     PlaybackErrorPill(message = playbackError.orEmpty())
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(PlayerTransportBottomGap))
 
                 UtilityRow(
                     showLyrics = showLyrics,
