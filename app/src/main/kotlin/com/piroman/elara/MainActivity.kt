@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Transparent bars; AuraSonicTheme owns bar colours and icon polarity for the
+        // Transparent bars; ElaraTheme owns bar colours and icon polarity for the
         // resolved System/Light/Dark theme on every mode change.
         enableEdgeToEdge()
         installCrashLogger()

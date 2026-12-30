@@ -18,9 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.piroman.elara.ui.theme.AuraAccentSoft
-import com.piroman.elara.ui.theme.AuraContainer
-import com.piroman.elara.ui.theme.AuraTextSecondary
+import com.piroman.elara.ui.theme.ElaraTheme
 
 /**
  * The single artwork primitive for the whole app.
@@ -52,8 +50,9 @@ fun TrackArtwork(
     // Placeholder shown wherever a track has no usable cover (failed art lookups,
     // Spotify imports, blank `albumArt`). A flat grey rectangle reads as a
     // rendering bug; this reads as a deliberate "no artwork" state.
-    val fallbackStart = AuraAccentSoft
-    val fallbackEnd = AuraContainer
+    val colors = ElaraTheme.colors
+    val fallbackStart = colors.accentSoft
+    val fallbackEnd = colors.chrome
     val fallbackBrush = remember(fallbackStart, fallbackEnd) {
         Brush.linearGradient(listOf(fallbackStart, fallbackEnd))
     }
@@ -73,7 +72,7 @@ fun TrackArtwork(
             Icon(
                 imageVector = Icons.Default.MusicNote,
                 contentDescription = contentDescription,
-                tint = AuraTextSecondary,
+                tint = colors.textSecondary,
                 // Sized relative to the box either way: a fixed dp icon would be
                 // a speck in the full-screen player's 300 dp hero image and
                 // oversized in a 40 dp queue row.

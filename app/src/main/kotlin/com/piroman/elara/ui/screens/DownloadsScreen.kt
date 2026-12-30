@@ -90,6 +90,7 @@ fun DownloadsScreen(
     // Identity plus occurrence, never the bare id or the index — a lazy list
     // crashes outright on duplicate keys. Same rule as every other list.
     val keyed = remember(tracks) { LazyKeys.withOccurrence(tracks) { it.id } }
+    val activeKeyed = remember(active) { LazyKeys.withOccurrence(active) { it.track.id } }
     val bottomPadding = LocalShellBottomInset.current + 16.dp
 
     Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
@@ -117,13 +118,13 @@ fun DownloadsScreen(
                         )
                     }
                     items(
-                        items = active,
-                        key = { "downloading-${it.track.id}" },
+                        items = activeKeyed,
+                        key = { it.second },
                         contentType = { "downloading" }
-                    ) { downloading ->
+                    ) { item ->
                         DownloadingRow(
-                            track = downloading.track,
-                            progress = downloading.progress
+                            track = item.first.track,
+                            progress = item.first.progress
                         )
                     }
                     item(key = "downloading-gap") {

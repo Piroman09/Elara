@@ -19,11 +19,11 @@ import kotlinx.coroutines.withContext
 /** Player gradient colours derived from artwork: rendered top → accent → bottom. */
 data class ArtworkColors(val top: Color, val bottom: Color, val accent: Color)
 
-/** Brand fallback: the spec's rose → violet → deep plum (spec §9). */
+/** Brand fallback: warm rose → burgundy → deep plum (spec §9). */
 val FallbackArtworkColors: ArtworkColors = ArtworkColors(
-    top = AuraAmbientRose,
-    accent = AuraAmbientViolet,
-    bottom = Color(0xFF2C1B66) // on artwork
+    top = Color(0xFFC4A395),
+    accent = Color(0xFF6A2F3C),
+    bottom = Color(0xFF502C3B) // on artwork
 )
 
 /**

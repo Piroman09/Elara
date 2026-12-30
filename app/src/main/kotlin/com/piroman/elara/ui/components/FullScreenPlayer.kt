@@ -488,9 +488,9 @@ private fun PlayerDownloadProgress(
                 maxLines = 1
             )
             Spacer(modifier = Modifier.width(10.dp))
-            AuraProgressBar(
-                progress = DownloadProgressFormat.fraction(downloading.progress),
-                color = Color.White,
+            ThinProgressBar(
+                fraction = DownloadProgressFormat.fraction(downloading.progress),
+                fillColor = Color.White,
                 trackColor = Color.White.copy(alpha = 0.24f),
                 modifier = Modifier
                     .weight(1f)

@@ -89,10 +89,7 @@ fun ElaraTheme(
         }
     }
 
-    CompositionLocalProvider(
-        LocalElaraPalette provides palette,
-        LocalAuraPalette provides legacyAuraPalette(palette)
-    ) {
+    CompositionLocalProvider(LocalElaraPalette provides palette) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ElaraMaterialTypography,

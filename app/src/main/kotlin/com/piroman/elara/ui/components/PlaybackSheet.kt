@@ -413,9 +413,9 @@ private fun DownloadingRow(label: String, fraction: Float?) {
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(6.dp))
-            AuraProgressBar(
-                progress = fraction,
-                color = colors.accent,
+            ThinProgressBar(
+                fraction = fraction,
+                fillColor = colors.accent,
                 trackColor = colors.pillFill,
                 modifier = Modifier
                     .fillMaxWidth()

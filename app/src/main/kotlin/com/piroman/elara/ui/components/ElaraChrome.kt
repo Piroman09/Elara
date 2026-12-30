@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.theme.ElaraTheme
 
-/** The four bottom destinations, in mockup order minus Stations. */
+/** The four bottom destinations, in mockup order. */
 enum class ElaraTab(val route: String, val label: String) {
     HOME("home", "Home"),
     EXPLORE("explore", "Explore"),

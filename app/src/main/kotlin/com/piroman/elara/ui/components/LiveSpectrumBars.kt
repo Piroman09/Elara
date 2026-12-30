@@ -39,7 +39,7 @@ fun rememberReducedMotion(): Boolean {
 /**
  * Live spectrum bars for the full-screen player, driven by [tapper].
  *
- * Architecture follows the same rule as [EqualizerBars]: the **draw phase owns
+ * Architecture follows the same rule as the equalizer bars: the **draw phase owns
  * the animation**. A `LaunchedEffect` frame loop only copies the tapper's
  * latest [SpectrumTapper.Snapshot] into state — no per-frame recomposition,
  * because the state is read inside the Canvas lambda, so only the draw phase
