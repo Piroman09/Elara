@@ -121,8 +121,18 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Vertical space occupied by everything except the square artwork/lyrics stage. */
-private val PlayerNonArtHeight = 361.dp
+/**
+ * Normal Now Playing is one centered stack (artwork, info, seek, transport,
+ * utility). [PlayerNormalNonArtHeight] is that stack's fixed 323 dp height
+ * plus a 72 dp guard: 24 dp top inset and 24 dp inside the centering area so
+ * the artwork always clears the 48 dp handle strip on short screens. Lyrics
+ * mode keeps its original full-height stage + bottom-pinned controls.
+ */
+private val PlayerNormalNonArtHeight = 395.dp
+private val PlayerNormalTopPadding = 24.dp
+private val PlayerHandleStripHeight = 48.dp
+private val PlayerSeekTransportGap = 32.dp
+private val PlayerPlaybackErrorReserve = 56.dp
 private val PlayerTransportBottomGap = 12.dp
 private val PlayerStageGap = 32.dp
 private val PlayerInfoMargin = 30.dp
@@ -237,26 +247,35 @@ fun FullScreenPlayer(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
+            val errorReserve = if (playbackError != null) {
+                PlayerPlaybackErrorReserve
+            } else {
+                0.dp
+            }
             val artSize = minOf(
                 330.dp,
                 (maxWidth - 60.dp).coerceAtLeast(120.dp),
-                (maxHeight - PlayerNonArtHeight).coerceAtLeast(120.dp)
+                (maxHeight - PlayerNormalNonArtHeight - errorReserve).coerceAtLeast(120.dp)
             )
 
-            Column(
+            Crossfade(
+                targetState = showLyrics,
                 modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Crossfade(
-                    targetState = showLyrics,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    animationSpec = tween(180),
-                    label = "playerStage"
-                ) { lyricsMode ->
-                    if (lyricsMode) {
-                        Box(modifier = Modifier.fillMaxSize()) {
+                animationSpec = tween(180),
+                label = "playerLayout"
+            ) { lyricsMode ->
+                if (lyricsMode) {
+                    // Lyrics layout is unchanged: full-height stage above the
+                    // bottom-pinned transport + utility rows.
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
                             key(activeTrack.id) {
                                 LyricsStage(
                                     lyrics = lyrics,
@@ -280,140 +299,137 @@ fun FullScreenPlayer(
                                 )
                             }
                         }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            // Reserves the 46 dp from content top to the artwork top:
-                            // handle top is +12 dp and 34 dp below that (spec §5.9).
-                            Spacer(modifier = Modifier.height(46.dp))
-
-                            Box(modifier = Modifier.size(artSize)) {
-                                NowPlayingArtwork(
-                                    albumArt = activeTrack.albumArt,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                if (visualizerOn) {
-                                    LiveSpectrumBars(
-                                        tapper = viewModel.spectrumTapper,
-                                        isPlaying = isPlaying,
-                                        accentColor = Color.White,
-                                        reducedMotion = rememberReducedMotion(),
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .fillMaxWidth()
-                                            .height(36.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(PlayerStageGap))
-
-                            Text(
-                                text = activeTrack.title,
-                                style = ElaraTheme.type.playerTitle,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PlayerInfoMargin)
+                        PlayerBottomControls(
+                            playing = isPlaying,
+                            playbackError = playbackError,
+                            onPrevious = { viewModel.previous() },
+                            onPlayPause = { viewModel.togglePlay() },
+                            onNext = { viewModel.next() },
+                            showLyrics = showLyrics,
+                            onLyrics = { showLyrics = !showLyrics },
+                            onSpeaker = { showPlaybackSheet = true },
+                            onUpNext = { viewModel.setQueueOpen(true) }
+                        )
+                    }
+                } else {
+                    // Normal mode: artwork, metadata, seek and controls form one
+                    // cohesive stack centered vertically in the player.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = PlayerNormalTopPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(modifier = Modifier.size(artSize)) {
+                            NowPlayingArtwork(
+                                albumArt = activeTrack.albumArt,
+                                modifier = Modifier.fillMaxSize()
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            val rawArtist = activeTrack.artist.orEmpty()
-                            val hasArtist = rawArtist.trim().isNotEmpty()
-                            Text(
-                                text = rawArtist,
-                                style = ElaraTheme.type.playerArtist,
-                                color = Color.White.copy(alpha = 0.85f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PlayerInfoMargin)
-                                    .then(
-                                        if (hasArtist) {
-                                            Modifier.clickable(
-                                                role = Role.Button,
-                                                onClickLabel = "Open artist"
-                                            ) {
-                                                onOpenArtist(rawArtist.trim(), activeTrack)
-                                            }
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PlayerInfoMargin)
-                            ) {
-                                PlayerDownloadProgress(
-                                    trackId = activeTrack.id,
-                                    states = viewModel.downloadStates
+                            if (visualizerOn) {
+                                LiveSpectrumBars(
+                                    tapper = viewModel.spectrumTapper,
+                                    isPlaying = isPlaying,
+                                    accentColor = Color.White,
+                                    reducedMotion = rememberReducedMotion(),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .height(36.dp)
                                 )
                             }
-
-                            // 15 dp here plus the 13 dp from the 32 dp hit target's
-                            // top edge to the 6 dp bar centre the visible bar 28 dp
-                            // below the artist line box (spec §5.9 gap ≈28–30 dp).
-                            Spacer(modifier = Modifier.height(15.dp))
-
-                            SeekSection(
-                                positionFlow = viewModel.positionMs,
-                                durationFlow = viewModel.durationMs,
-                                onSeek = { viewModel.seekTo(it) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PlayerInfoMargin)
-                            )
-
-                            Spacer(modifier = Modifier.height(24.dp))
                         }
+
+                        Spacer(modifier = Modifier.height(PlayerStageGap))
+
+                        Text(
+                            text = activeTrack.title,
+                            style = ElaraTheme.type.playerTitle,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PlayerInfoMargin)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        val rawArtist = activeTrack.artist.orEmpty()
+                        val hasArtist = rawArtist.trim().isNotEmpty()
+                        Text(
+                            text = rawArtist,
+                            style = ElaraTheme.type.playerArtist,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PlayerInfoMargin)
+                                .then(
+                                    if (hasArtist) {
+                                        Modifier.clickable(
+                                            role = Role.Button,
+                                            onClickLabel = "Open artist"
+                                        ) {
+                                            onOpenArtist(rawArtist.trim(), activeTrack)
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PlayerInfoMargin)
+                        ) {
+                            PlayerDownloadProgress(
+                                trackId = activeTrack.id,
+                                states = viewModel.downloadStates
+                            )
+                        }
+
+                        // 15 dp here plus the 13 dp from the 32 dp hit target's
+                        // top edge to the 6 dp bar centre the visible bar 28 dp
+                        // below the artist line box (spec §5.9 gap ≈28–30 dp).
+                        Spacer(modifier = Modifier.height(15.dp))
+
+                        SeekSection(
+                            positionFlow = viewModel.positionMs,
+                            durationFlow = viewModel.durationMs,
+                            onSeek = { viewModel.seekTo(it) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PlayerInfoMargin)
+                        )
+
+                        Spacer(modifier = Modifier.height(PlayerSeekTransportGap))
+
+                        PlayerBottomControls(
+                            playing = isPlaying,
+                            playbackError = playbackError,
+                            onPrevious = { viewModel.previous() },
+                            onPlayPause = { viewModel.togglePlay() },
+                            onNext = { viewModel.next() },
+                            showLyrics = showLyrics,
+                            onLyrics = { showLyrics = !showLyrics },
+                            onSpeaker = { showPlaybackSheet = true },
+                            onUpNext = { viewModel.setQueueOpen(true) }
+                        )
                     }
                 }
-
-                // Transport + utility stay pinned at the bottom in both modes,
-                // below the artwork/lyrics stage, so playback controls remain
-                // reachable while lyrics fill the screen.
-                TransportControls(
-                    playing = isPlaying && playbackError == null,
-                    onPrevious = { viewModel.previous() },
-                    onPlayPause = { viewModel.togglePlay() },
-                    onNext = { viewModel.next() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PlayerInfoMargin)
-                )
-
-                if (playbackError != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    PlaybackErrorPill(message = playbackError.orEmpty())
-                }
-
-                Spacer(modifier = Modifier.height(PlayerTransportBottomGap))
-
-                UtilityRow(
-                    showLyrics = showLyrics,
-                    onLyrics = { showLyrics = !showLyrics },
-                    onSpeaker = { showPlaybackSheet = true },
-                    onUpNext = { viewModel.setQueueOpen(true) }
-                )
             }
 
-            // Overlay strip (48 dp touch target) pinned over the top 46 dp of
-            // content. Taps collapse; vertical drags (including dragging the
-            // handle) are handled by the root draggable above, except over the
-            // lyrics list where its own scroll takes precedence.
+            // Overlay strip (48 dp touch target) pinned over the top of content.
+            // Taps collapse; vertical drags (including dragging the handle) are
+            // handled by the root draggable above, except over the lyrics list
+            // where its own scroll takes precedence.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(PlayerHandleStripHeight)
                     .semantics { contentDescription = "Collapse player" }
                     .clickable(
                         role = Role.Button,
@@ -716,6 +732,43 @@ private fun PlayerSeekBar(
             }
         }
     }
+}
+
+@Composable
+private fun PlayerBottomControls(
+    playing: Boolean,
+    playbackError: String?,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    showLyrics: Boolean,
+    onLyrics: () -> Unit,
+    onSpeaker: () -> Unit,
+    onUpNext: () -> Unit
+) {
+    TransportControls(
+        playing = playing && playbackError == null,
+        onPrevious = onPrevious,
+        onPlayPause = onPlayPause,
+        onNext = onNext,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PlayerInfoMargin)
+    )
+
+    if (playbackError != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        PlaybackErrorPill(message = playbackError)
+    }
+
+    Spacer(modifier = Modifier.height(PlayerTransportBottomGap))
+
+    UtilityRow(
+        showLyrics = showLyrics,
+        onLyrics = onLyrics,
+        onSpeaker = onSpeaker,
+        onUpNext = onUpNext
+    )
 }
 
 @Composable
