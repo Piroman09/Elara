@@ -169,6 +169,17 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.22.0 (build 29) - Elara redesign. Complete UI refresh matching the
+        // Elara visual system across Home, Explore, Library, Search, Now
+        // Playing, Up Next, Downloads, Settings, Stats, Wrapped, playlists,
+        // artist and album pages, and dialogs. Adds the four-tab shell (Home,
+        // Explore, Library, Search), artwork-derived player and Up Next
+        // backdrops, a fullscreen lyrics stage, bottom-docked Now Playing
+        // controls with centered artwork/title/seek above them, refreshed
+        // launcher icon, and the preserved 1.21.0 live download progress.
+        // UI-only: no data, playback, network, download, persistence, updater,
+        // signing or dependency changes; Stations omitted.
+        //
         // 1.21.0 (build 28) - Download progress. Every song that is downloading
         // now shows live progress where it appears: list rows (Search, playlist
         // detail, Browse) replace their source line with a 3 dp bar and whole
@@ -379,8 +390,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 28
-        versionName = "1.21.0"
+        versionCode = 29
+        versionName = "1.22.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
