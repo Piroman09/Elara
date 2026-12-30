@@ -89,9 +89,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,7 +153,7 @@ fun FullScreenPlayer(
     val colors = ElaraTheme.colors
     val backdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.NOW_PLAYING)
     val upNextBackdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.UP_NEXT)
-    PlayerSystemBars(background = if (isQueueOpen) upNextBackdrop.bottom else backdrop.bottom)
+    PlayerSystemBars(navigationBackground = if (isQueueOpen) upNextBackdrop.bottom else backdrop.bottom)
 
     BackHandler(enabled = true) {
         when {
@@ -594,6 +597,16 @@ private fun PlayerSeekBar(
             .semantics {
                 contentDescription = "Seek bar"
                 stateDescription = "${(fraction * 100f).roundToInt()}%"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = fraction.coerceIn(0f, 1f),
+                    range = 0f..1f
+                )
+                setProgress { target ->
+                    val clamped = target.coerceIn(0f, 1f)
+                    currentOnScrub(clamped)
+                    currentOnScrubFinished()
+                    true
+                }
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -808,19 +821,20 @@ private fun UtilityButton(
 }
 
 /**
- * Paints the system bars with the player's backdrop colour and white icons
- * while the player is open. On dispose it restores the active Elara palette's
- * `bg` and icon polarity.
+ * Player system bars (§3.6): transparent status bar with white icons in both
+ * themes so the light-theme scrim is visible, plus the backdrop-matched
+ * navigation bar. On dispose it restores the normal shell bars: transparent
+ * status bar over the page and `chrome` navigation bar.
  */
 @Composable
-private fun PlayerSystemBars(background: Color) {
+private fun PlayerSystemBars(navigationBackground: Color) {
     val view = LocalView.current
     val palette = ElaraTheme.colors
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = background.toArgb()
-            window.navigationBarColor = background.toArgb()
+            window.statusBarColor = Color.Transparent.toArgb()
+            window.navigationBarColor = navigationBackground.toArgb()
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = false
             controller.isAppearanceLightNavigationBars = false
@@ -828,8 +842,8 @@ private fun PlayerSystemBars(background: Color) {
         DisposableEffect(palette) {
             onDispose {
                 val window = (view.context as Activity).window
-                window.statusBarColor = palette.bg.toArgb()
-                window.navigationBarColor = palette.bg.toArgb()
+                window.statusBarColor = Color.Transparent.toArgb()
+                window.navigationBarColor = palette.chrome.toArgb()
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = !palette.isDark
                 controller.isAppearanceLightNavigationBars = !palette.isDark

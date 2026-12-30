@@ -81,8 +81,9 @@ fun ElaraTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = palette.bg.toArgb()
-            window.navigationBarColor = palette.bg.toArgb()
+            // Shell: transparent status bar over the page, chrome nav bar (§3.6).
+            window.statusBarColor = Color.Transparent.toArgb()
+            window.navigationBarColor = palette.chrome.toArgb()
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = !palette.isDark
             controller.isAppearanceLightNavigationBars = !palette.isDark

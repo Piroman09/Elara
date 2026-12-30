@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.ElaraCompactHeader
 import com.piroman.elara.ui.components.ElaraDivider
-import com.piroman.elara.ui.components.ElaraIcons
 import com.piroman.elara.ui.components.ElaraMenuRow
 import com.piroman.elara.ui.components.LocalShellBottomInset
 import com.piroman.elara.ui.components.SourceSettingsDialog
@@ -58,10 +57,6 @@ private fun SettingsGroup(
 fun SettingsHubScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit,
-    onOpenPlaylists: () -> Unit,
-    onOpenArtists: () -> Unit,
-    onOpenAlbums: () -> Unit,
-    onOpenSongs: () -> Unit,
     onOpenPlayerSettings: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenStats: () -> Unit,
@@ -93,30 +88,6 @@ fun SettingsHubScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 SettingsGroup(label = "Library") {
-                    ElaraMenuRow(
-                        icon = ElaraIcons.Playlists,
-                        label = "Playlists",
-                        onClick = onOpenPlaylists
-                    )
-                    ElaraDivider(startInset = 20.dp, endInset = 20.dp)
-                    ElaraMenuRow(
-                        icon = ElaraIcons.Artists,
-                        label = "Artists",
-                        onClick = onOpenArtists
-                    )
-                    ElaraDivider(startInset = 20.dp, endInset = 20.dp)
-                    ElaraMenuRow(
-                        icon = ElaraIcons.Albums,
-                        label = "Albums",
-                        onClick = onOpenAlbums
-                    )
-                    ElaraDivider(startInset = 20.dp, endInset = 20.dp)
-                    ElaraMenuRow(
-                        icon = ElaraIcons.Songs,
-                        label = "Songs",
-                        onClick = onOpenSongs
-                    )
-                    ElaraDivider(startInset = 20.dp, endInset = 20.dp)
                     ElaraMenuRow(
                         icon = Icons.Default.Backup,
                         label = "Music source & backup",

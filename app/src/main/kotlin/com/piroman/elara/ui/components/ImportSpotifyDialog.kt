@@ -41,7 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -270,7 +273,14 @@ fun ImportSpotifyDialog(
 
                     if (state.total > 0) {
                         Box(
-                            modifier = barModifier.background(colors.pillFill)
+                            modifier = barModifier
+                                .background(colors.pillFill)
+                                .semantics {
+                                    progressBarRangeInfo = ProgressBarRangeInfo(
+                                        current = progressFraction,
+                                        range = 0f..1f
+                                    )
+                                }
                         ) {
                             Box(
                                 modifier = Modifier

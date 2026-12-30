@@ -65,6 +65,39 @@ class ElaraDerivationsTest {
     }
 
     @Test
+    fun libraryAlbumTracksResolveWholeMergedAndSinglesGroups() {
+        val pool = listOf(
+            t("1", artist = "Alpha", album = "Night"),
+            t("2", artist = "Beta", album = "night "),
+            t("3", artist = "Gamma", album = ""),
+            t("4", artist = "Delta", album = "   ")
+        )
+        val albums = ElaraDerivations.libraryData(pool, emptyList(), emptyList()).albums
+        val night = albums.first { it.title == "Night" }
+        val singles = albums.first { it.title == "Singles" }
+
+        assertEquals(listOf("1", "2"), night.tracks.map { it.id })
+        assertEquals(listOf("3", "4"), singles.tracks.map { it.id })
+        assertEquals(
+            listOf("1", "2"),
+            ElaraDerivations.libraryAlbumTracks(pool, night.title, night.artist, "1").map { it.id }
+        )
+        assertEquals(
+            listOf("3", "4"),
+            ElaraDerivations.libraryAlbumTracks(pool, singles.title, singles.artist, "3").map { it.id }
+        )
+        // Fallback by title/artist when a seed vanished; blank-title group included.
+        assertEquals(
+            listOf("1", "2"),
+            ElaraDerivations.libraryAlbumTracks(pool, " night ", "Alpha", null).map { it.id }
+        )
+        assertEquals(
+            listOf("3", "4"),
+            ElaraDerivations.libraryAlbumTracks(pool, "Singles", "Gamma", "missing").map { it.id }
+        )
+    }
+
+    @Test
     fun recentlyAddedIsDownloadsThenReversedLikes() {
         val downloaded = listOf(
             DownloadManager.Entry(t("3"), "/3"),

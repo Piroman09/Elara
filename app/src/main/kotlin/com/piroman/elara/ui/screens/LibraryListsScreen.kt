@@ -175,7 +175,7 @@ private fun EmptyLibraryCopy(text: String) {
 }
 
 @Composable
-private fun rememberLibraryData(viewModel: MainViewModel): LibraryData {
+internal fun rememberLibraryData(viewModel: MainViewModel): LibraryData {
     val likedTracks by viewModel.likedTracks.collectAsState()
     val downloadedTracks by viewModel.downloadedTracks.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
@@ -366,7 +366,7 @@ fun LibraryArtistsScreen(
 fun LibraryAlbumsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit,
-    onOpenAlbum: (String, String) -> Unit
+    onOpenAlbum: (artist: String, album: String, seedId: String) -> Unit
 ) {
     val colors = ElaraTheme.colors
     val data = rememberLibraryData(viewModel)
@@ -403,7 +403,13 @@ fun LibraryAlbumsScreen(
                                 },
                                 title = album.title,
                                 subtitle = "${album.artist} · ${album.tracks.size} songs",
-                                onClick = { onOpenAlbum(album.artist, album.title) }
+                                onClick = {
+                                    onOpenAlbum(
+                                        album.artist,
+                                        album.title,
+                                        album.tracks.firstOrNull()?.id.orEmpty()
+                                    )
+                                }
                             )
                             ElaraDivider(startInset = 78.dp, endInset = 20.dp)
                         }

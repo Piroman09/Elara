@@ -15,13 +15,18 @@ import androidx.compose.ui.unit.dp
  */
 object ElaraIcons {
 
-    private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
+    private fun icon(
+        name: String,
+        autoMirror: Boolean = false,
+        block: ImageVector.Builder.() -> Unit
+    ): ImageVector =
         ImageVector.Builder(
             name = "Elara.$name",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
-            viewportHeight = 24f
+            viewportHeight = 24f,
+            autoMirror = autoMirror
         ).apply(block).build()
 
     private fun ImageVector.Builder.stroke(
@@ -152,7 +157,7 @@ object ElaraIcons {
     }
 
     val Back: ImageVector by lazy {
-        icon("Back") {
+        icon("Back", autoMirror = true) {
             stroke(2.4f) {
                 moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f)
             }
@@ -160,7 +165,7 @@ object ElaraIcons {
     }
 
     val ChevronRight: ImageVector by lazy {
-        icon("ChevronRight") {
+        icon("ChevronRight", autoMirror = true) {
             stroke(2f) {
                 moveTo(9f, 5f); lineTo(16f, 12f); lineTo(9f, 19f)
             }

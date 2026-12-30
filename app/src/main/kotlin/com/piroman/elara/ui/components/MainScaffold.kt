@@ -60,6 +60,7 @@ import com.piroman.elara.ui.screens.TrackListScreen
 import com.piroman.elara.ui.screens.WrappedScreen
 import com.piroman.elara.ui.screens.rememberArtistPool
 import com.piroman.elara.ui.screens.rememberArtistTracks
+import com.piroman.elara.ui.screens.rememberLibraryData
 import com.piroman.elara.ui.theme.ElaraTheme
 
 private fun screenEnter(): EnterTransition = fadeIn(tween(120))
@@ -153,11 +154,12 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
         )
     }
 
-    fun openLibraryList(route: String) {
-        ownerTab = ElaraTab.LIBRARY
-        navController.navigate(route) {
-            popUpTo("settings") { inclusive = true }
-        }
+    fun openLibraryAlbum(artist: String, album: String, seedId: String) {
+        openDetail(
+            "library_album/${ElaraDerivations.encodeRouteLabel(artist)}/" +
+                ElaraDerivations.encodeRouteLabel(album) + "/" +
+                ElaraDerivations.encodeRouteLabel(seedId.ifBlank { " " })
+        )
     }
 
     CompositionLocalProvider(LocalShellBottomInset provides shellInset) {
@@ -217,10 +219,6 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                     SettingsHubScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
-                        onOpenPlaylists = { openLibraryList("library/playlists") },
-                        onOpenArtists = { openLibraryList("library/artists") },
-                        onOpenAlbums = { openLibraryList("library/albums") },
-                        onOpenSongs = { openLibraryList("library/songs") },
                         onOpenPlayerSettings = { navController.navigate("player_settings") },
                         onOpenDownloads = { navController.navigate("downloads") },
                         onOpenStats = { navController.navigate("listening_stats") },
@@ -265,6 +263,40 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                     LibraryAlbumsScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
+                        onOpenAlbum = { artist, album, seedId ->
+                            openLibraryAlbum(artist, album, seedId)
+                        }
+                    )
+                }
+
+                composable("library_album/{artist}/{album}/{seed}") { entry ->
+                    val encodedArtist = entry.arguments?.getString("artist") ?: return@composable
+                    val encodedAlbum = entry.arguments?.getString("album") ?: return@composable
+                    val encodedSeed = entry.arguments?.getString("seed") ?: return@composable
+                    val decodedArtist = remember(encodedArtist) {
+                        ElaraDerivations.decodeRouteLabel(encodedArtist)
+                    }
+                    val decodedAlbum = remember(encodedAlbum) {
+                        ElaraDerivations.decodeRouteLabel(encodedAlbum)
+                    }
+                    val decodedSeed = remember(encodedSeed) {
+                        ElaraDerivations.decodeRouteLabel(encodedSeed)
+                    }
+                    val library = rememberLibraryData(viewModel)
+                    val tracks = remember(library, decodedArtist, decodedAlbum, decodedSeed) {
+                        ElaraDerivations.libraryAlbumTracks(
+                            pool = library.songs,
+                            albumTitle = decodedAlbum,
+                            artist = decodedArtist,
+                            seedId = decodedSeed.takeIf { it.isNotBlank() }
+                        )
+                    }
+                    TrackListScreen(
+                        viewModel = viewModel,
+                        title = decodedAlbum,
+                        tracks = tracks,
+                        onBack = { navController.popBackStack() },
+                        onOpenArtist = { name, track -> openArtist(name, track) },
                         onOpenAlbum = { artist, album -> openAlbum(artist, album) }
                     )
                 }

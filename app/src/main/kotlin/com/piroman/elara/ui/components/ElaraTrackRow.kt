@@ -33,7 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -185,9 +188,10 @@ internal fun ThinProgressBar(
     trackColor: androidx.compose.ui.graphics.Color = ElaraTheme.colors.divider,
     fillColor: androidx.compose.ui.graphics.Color = ElaraTheme.colors.progress
 ) {
-    if (fraction == null) {
+    if (fraction == null || !fraction.isFinite()) {
+        val reducedMotion = rememberReducedMotion()
         val transition = rememberInfiniteTransition(label = "ThinProgress")
-        val phase by transition.animateFloat(
+        val animatedPhase by transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -195,7 +199,11 @@ internal fun ThinProgressBar(
             ),
             label = "ThinProgressPhase"
         )
-        Canvas(modifier = modifier) {
+        val phase = if (reducedMotion) 0.34f else animatedPhase
+        val progressSemantics = Modifier.semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+        }
+        Canvas(modifier = modifier.then(progressSemantics)) {
             val radius = CornerRadius(size.height / 2f, size.height / 2f)
             drawRoundRect(color = trackColor, cornerRadius = radius)
             val segment = size.width * 0.32f
@@ -208,10 +216,13 @@ internal fun ThinProgressBar(
             )
         }
     } else {
-        Canvas(modifier = modifier) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        val progressSemantics = Modifier.semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f)
+        }
+        Canvas(modifier = modifier.then(progressSemantics)) {
             val radius = CornerRadius(size.height / 2f, size.height / 2f)
             drawRoundRect(color = trackColor, cornerRadius = radius)
-            val clamped = fraction.coerceIn(0f, 1f)
             if (clamped > 0f) {
                 drawRoundRect(
                     color = fillColor,

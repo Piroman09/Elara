@@ -434,34 +434,44 @@ fun <T> ElaraSegmented(
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(colors.pillFill)
-            .padding(4.dp),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { option ->
             val isSelected = option == selected
             val selectedFill = if (colors.isDark) colors.accentSoft else colors.accent
             val selectedText = if (colors.isDark) colors.accent else colors.onAccent
+            // 48 dp selectable target; the visual segment stays 40 dp high with
+            // the 4 dp container inset above and below it.
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) selectedFill else Color.Transparent)
+                    .heightIn(min = 48.dp)
                     .selectable(
                         selected = isSelected,
                         role = Role.RadioButton,
                         onClick = { onSelect(option) }
                     )
-                    .padding(horizontal = 10.dp),
+                    .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = label(option),
-                    style = ElaraTheme.type.action,
-                    color = if (isSelected) selectedText else colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isSelected) selectedFill else Color.Transparent)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label(option),
+                        style = ElaraTheme.type.action,
+                        color = if (isSelected) selectedText else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

@@ -75,13 +75,17 @@ internal object ElaraDerivations {
             }
             .sortedBy { it.name.lowercase(Locale.ROOT) }
 
-        val albumGroups = LinkedHashMap<String, MutableList<Track>>()
-        for (track in songs) {
+        return LibraryData(songs = songs, artists = artists, albums = albumGroups(songs))
+    }
+
+    private fun albumGroups(pool: List<Track>): List<LibraryAlbum> {
+        val groups = LinkedHashMap<String, MutableList<Track>>()
+        for (track in pool) {
             val raw = track.album.orEmpty().trim()
             val key = raw.lowercase(Locale.ROOT)
-            albumGroups.getOrPut(key) { mutableListOf() }.add(track)
+            groups.getOrPut(key) { mutableListOf() }.add(track)
         }
-        val albums = albumGroups
+        return groups
             .map { (key, tracks) ->
                 val display = if (key.isEmpty()) SINGLES else tracks.first().album.orEmpty().trim()
                 LibraryAlbum(
@@ -91,8 +95,6 @@ internal object ElaraDerivations {
                 )
             }
             .sortedBy { it.title.lowercase(Locale.ROOT) }
-
-        return LibraryData(songs = songs, artists = artists, albums = albums)
     }
 
     fun recentlyAddedTracks(
@@ -162,6 +164,35 @@ internal object ElaraDerivations {
         return artistTracks(pool, targetArtist)
             .filter { it.album.orEmpty().trim().equals(targetAlbum, ignoreCase = true) }
             .distinctBy { it.id }
+    }
+
+    /**
+     * Resolves a Library → Albums row back to the exact grouped tracks. Library
+     * groups by normalized album title across artists (and groups all blank
+     * titles under "Singles"), so re-filtering by the first track's artist would
+     * drop tracks. The seed id (the row's first track) uniquely identifies the
+     * group even when a real album is literally named "Singles"; title/artist
+     * matching is only a fallback if that track disappeared meanwhile.
+     */
+    fun libraryAlbumTracks(
+        pool: List<Track>,
+        albumTitle: String,
+        artist: String,
+        seedId: String?
+    ): List<Track> {
+        val groups = albumGroups(pool)
+        val bySeed = seedId?.takeIf { it.isNotBlank() }?.let { id ->
+            groups.firstOrNull { group -> group.tracks.any { it.id == id } }
+        }
+        val targetTitle = albumTitle.trim()
+        val targetArtist = normalizeArtistName(artist)
+        val selected = bySeed
+            ?: groups.firstOrNull {
+                it.title.equals(targetTitle, ignoreCase = true) &&
+                    it.artist.equals(targetArtist, ignoreCase = true)
+            }
+            ?: groups.firstOrNull { it.title.equals(targetTitle, ignoreCase = true) }
+        return selected?.tracks.orEmpty()
     }
 
     fun indexTrack(pool: List<Track>, seed: Track?): List<Track> =

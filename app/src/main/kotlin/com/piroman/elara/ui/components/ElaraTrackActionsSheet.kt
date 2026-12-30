@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -17,6 +20,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -28,10 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.piroman.elara.data.download.DownloadManager
-import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.data.DownloadActionKind
@@ -81,8 +86,6 @@ fun ElaraTrackActionsHost(
     onOpenAlbum: (String, String) -> Unit
 ) {
     val likedTracks by viewModel.likedTracks.collectAsState()
-    val downloadStates by viewModel.downloadStates.collectAsState()
-    val downloadedTracks by viewModel.downloadedTracks.collectAsState()
     val context = LocalContext.current
     var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
     val track = controller.visibleTrack
@@ -90,14 +93,6 @@ fun ElaraTrackActionsHost(
     if (track != null) {
         val colors = ElaraTheme.colors
         val isLiked = likedTracks.any { it.id == track.id }
-        val downloadState = downloadStates[track.id] ?: if (
-            downloadedTracks.any { it.track.id == track.id }
-        ) {
-            DownloadManager.State.Done
-        } else {
-            null
-        }
-        val downloadUi = ElaraDerivations.downloadActionUi(downloadState)
         val artist = ElaraDerivations.normalizeArtistName(track.artist)
         val hasArtist = !track.artist.orEmpty().trim().isEmpty()
         val album = track.album.orEmpty().trim()
@@ -177,56 +172,11 @@ fun ElaraTrackActionsHost(
                 }
             )
 
-            when (downloadUi.kind) {
-                DownloadActionKind.DOWNLOAD, DownloadActionKind.RETRY -> {
-                    ElaraSheetAction(
-                        icon = Icons.Default.Download,
-                        label = downloadUi.label,
-                        tint = if (downloadUi.kind == DownloadActionKind.RETRY) {
-                            colors.error
-                        } else {
-                            colors.textPrimary
-                        },
-                        onClick = {
-                            controller.dismiss()
-                            viewModel.downloadTrack(track)
-                        }
-                    )
-                }
-
-                DownloadActionKind.REMOVE -> {
-                    ElaraSheetAction(
-                        icon = Icons.Default.DownloadDone,
-                        label = downloadUi.label,
-                        onClick = {
-                            controller.dismiss()
-                            viewModel.deleteDownload(track.id)
-                        }
-                    )
-                }
-
-                DownloadActionKind.DOWNLOADING -> {
-                    val percent = (downloadState as? DownloadManager.State.Downloading)
-                        ?.let { DownloadProgressFormat.label(it.progress) }
-                    ElaraSheetAction(
-                        icon = Icons.Default.Download,
-                        label = "Downloading",
-                        enabled = false,
-                        trailing = if (percent != null) {
-                            {
-                                Text(
-                                    text = percent,
-                                    style = ElaraTheme.type.action,
-                                    color = colors.textSecondary
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        onClick = {}
-                    )
-                }
-            }
+            TrackDownloadAction(
+                track = track,
+                viewModel = viewModel,
+                onDismiss = { controller.dismiss() }
+            )
 
             ElaraSheetAction(
                 icon = ElaraIcons.Artists,
@@ -280,5 +230,108 @@ fun ElaraTrackActionsHost(
             track = pendingAdd,
             onDismiss = { addToPlaylistTrack = null }
         )
+    }
+}
+
+/**
+ * Isolates download-flow collection to this leaf so progress ticks recompose
+ * only the download row, not the whole sheet. Downloading is non-clickable and
+ * shows the derived label plus the inline 3 dp determinate/indeterminate bar.
+ */
+@Composable
+private fun TrackDownloadAction(
+    track: Track,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit
+) {
+    val colors = ElaraTheme.colors
+    val downloadStates by viewModel.downloadStates.collectAsState()
+    val downloadedTracks by viewModel.downloadedTracks.collectAsState()
+    val downloadState = downloadStates[track.id] ?: if (
+        downloadedTracks.any { it.track.id == track.id }
+    ) {
+        DownloadManager.State.Done
+    } else {
+        null
+    }
+    val downloadUi = ElaraDerivations.downloadActionUi(downloadState)
+
+    when (downloadUi.kind) {
+        DownloadActionKind.DOWNLOAD, DownloadActionKind.RETRY -> {
+            ElaraSheetAction(
+                icon = Icons.Default.Download,
+                label = downloadUi.label,
+                tint = if (downloadUi.kind == DownloadActionKind.RETRY) {
+                    colors.error
+                } else {
+                    colors.textPrimary
+                },
+                onClick = {
+                    onDismiss()
+                    viewModel.downloadTrack(track)
+                }
+            )
+        }
+
+        DownloadActionKind.REMOVE -> {
+            ElaraSheetAction(
+                icon = Icons.Default.DownloadDone,
+                label = downloadUi.label,
+                onClick = {
+                    onDismiss()
+                    viewModel.deleteDownload(track.id)
+                }
+            )
+        }
+
+        DownloadActionKind.DOWNLOADING -> {
+            DownloadingActionRow(
+                label = downloadUi.label,
+                fraction = downloadUi.fraction
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadingActionRow(
+    label: String,
+    fraction: Float?
+) {
+    val colors = ElaraTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Download,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = ElaraTheme.type.body.copy(
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            ThinProgressBar(
+                fraction = fraction,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+            )
+        }
     }
 }

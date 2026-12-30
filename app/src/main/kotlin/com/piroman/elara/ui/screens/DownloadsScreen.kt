@@ -34,7 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -163,6 +166,12 @@ fun DownloadsScreen(
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(colors.pillFill)
+                                    .semantics {
+                                        progressBarRangeInfo = ProgressBarRangeInfo(
+                                            current = fraction,
+                                            range = 0f..1f
+                                        )
+                                    }
                             ) {
                                 if (fraction > 0f) {
                                     Box(

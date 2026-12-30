@@ -144,8 +144,11 @@ fun ElaraTopPickCard(
 }
 
 /**
- * Deterministic two-tone generated cover with the entity's first letter in
- * white. Used for user playlists, Liked Songs, and any missing artwork.
+ * Deterministic two-tone generated cover (spec §5.5): a soft accent →
+ * secondary gradient derived from the active Elara accent, with the entity's
+ * first letter in white (17 sp Bold at the 46 dp row size). The seed varies the
+ * secondary blend slightly while keeping the pair in the accent family; both
+ * stops stay dark enough for white-letter AA contrast.
  */
 @Composable
 fun ElaraPlaylistCover(
@@ -155,41 +158,38 @@ fun ElaraPlaylistCover(
     size: Dp = 150.dp,
     cornerRadius: Dp = 10.dp
 ) {
+    val colors = ElaraTheme.colors
     val key = seed.ifBlank { name }
     val hash = key.hashCode()
     val positive = if (hash == Int.MIN_VALUE) 0 else kotlin.math.abs(hash)
-    val pair = PlaylistCoverPalette[positive % PlaylistCoverPalette.size]
+    val accent = colors.accent
+    val secondaryBase = if (colors.isDark) Color(0xFF4F46E5) else Color(0xFFA78BFA)
+    val (start, end) = remember(accent, colors.isDark, positive) {
+        val blend = (if (colors.isDark) 0.65f else 0.55f) - (positive % 3) * 0.06f
+        darkenToWhiteContrast(accent) to
+            darkenToWhiteContrast(lerp(accent, secondaryBase, blend))
+    }
     val shape = RoundedCornerShape(cornerRadius)
     val letter = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "♪"
+    val letterSize = (size.value * (17f / 46f)).sp
 
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(pair.first, pair.second))),
+            .background(Brush.linearGradient(listOf(start, end))),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = letter,
             color = Color.White,
             style = ElaraTheme.type.display.copy(
-                fontSize = (size.value * 0.34f).sp,
-                lineHeight = (size.value * 0.40f).sp,
+                fontSize = letterSize,
+                lineHeight = (letterSize.value * 1.15f).sp,
                 letterSpacing = 0.sp
             )
         )
     }
 }
-
-private val PlaylistCoverPalette = listOf(
-    Color(0xFF5B3DF5) to Color(0xFF3B82F6),
-    Color(0xFFD92D20) to Color(0xFFF97316),
-    Color(0xFF0F766E) to Color(0xFF14B8A6),
-    Color(0xFFB45309) to Color(0xFFF59E0B),
-    Color(0xFF7C3AED) to Color(0xFFEC4899),
-    Color(0xFFBE185D) to Color(0xFFF43F5E),
-    Color(0xFF1D4ED8) to Color(0xFF06B6D4),
-    Color(0xFF15803D) to Color(0xFF84CC16)
-)
 
 @Composable
 private fun ElaraTileLayout(
