@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -154,7 +156,17 @@ fun FullScreenPlayer(
     val colors = ElaraTheme.colors
     val backdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.NOW_PLAYING)
     val upNextBackdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.UP_NEXT)
-    PlayerSystemBars(navigationBackground = if (isQueueOpen) upNextBackdrop.bottom else backdrop.bottom)
+    val lyricsScrimAlpha by animateFloatAsState(
+        targetValue = if (showLyrics) LyricsStyle.ScrimAlpha else 0f,
+        animationSpec = tween(180),
+        label = "lyricsScrim"
+    )
+    val navigationBackground = if (isQueueOpen) {
+        upNextBackdrop.bottom
+    } else {
+        lerp(backdrop.bottom, Color.Black, lyricsScrimAlpha)
+    }
+    PlayerSystemBars(navigationBackground = navigationBackground)
 
     BackHandler(enabled = true) {
         when {
@@ -209,6 +221,16 @@ fun FullScreenPlayer(
             )
         }
 
+        // Lyrics mode takes over the whole screen: one scrim behind both the
+        // scrolling lyrics and the bottom transport/utility rows.
+        if (lyricsScrimAlpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = lyricsScrimAlpha))
+            )
+        }
+
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -225,18 +247,16 @@ fun FullScreenPlayer(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Reserves the 46 dp from content top to the artwork top:
-                // handle top is +12 dp and 34 dp below that (spec §5.9).
-                Spacer(modifier = Modifier.height(46.dp))
-
-                Box(modifier = Modifier.size(artSize)) {
-                    Crossfade(
-                        targetState = showLyrics,
-                        modifier = Modifier.fillMaxSize(),
-                        animationSpec = tween(180),
-                        label = "playerStage"
-                    ) { lyricsMode ->
-                        if (lyricsMode) {
+                Crossfade(
+                    targetState = showLyrics,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    animationSpec = tween(180),
+                    label = "playerStage"
+                ) { lyricsMode ->
+                    if (lyricsMode) {
+                        Box(modifier = Modifier.fillMaxSize()) {
                             key(activeTrack.id) {
                                 LyricsStage(
                                     lyrics = lyrics,
@@ -247,98 +267,119 @@ fun FullScreenPlayer(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                        } else {
-                            NowPlayingArtwork(
-                                albumArt = activeTrack.albumArt,
-                                modifier = Modifier.fillMaxSize()
+                            if (visualizerOn) {
+                                LiveSpectrumBars(
+                                    tapper = viewModel.spectrumTapper,
+                                    isPlaying = isPlaying,
+                                    accentColor = Color.White,
+                                    reducedMotion = rememberReducedMotion(),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // Reserves the 46 dp from content top to the artwork top:
+                            // handle top is +12 dp and 34 dp below that (spec §5.9).
+                            Spacer(modifier = Modifier.height(46.dp))
+
+                            Box(modifier = Modifier.size(artSize)) {
+                                NowPlayingArtwork(
+                                    albumArt = activeTrack.albumArt,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (visualizerOn) {
+                                    LiveSpectrumBars(
+                                        tapper = viewModel.spectrumTapper,
+                                        isPlaying = isPlaying,
+                                        accentColor = Color.White,
+                                        reducedMotion = rememberReducedMotion(),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth()
+                                            .height(36.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(PlayerStageGap))
+
+                            Text(
+                                text = activeTrack.title,
+                                style = ElaraTheme.type.playerTitle,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerInfoMargin)
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            val rawArtist = activeTrack.artist.orEmpty()
+                            val hasArtist = rawArtist.trim().isNotEmpty()
+                            Text(
+                                text = rawArtist,
+                                style = ElaraTheme.type.playerArtist,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerInfoMargin)
+                                    .then(
+                                        if (hasArtist) {
+                                            Modifier.clickable(
+                                                role = Role.Button,
+                                                onClickLabel = "Open artist"
+                                            ) {
+                                                onOpenArtist(rawArtist.trim(), activeTrack)
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerInfoMargin)
+                            ) {
+                                PlayerDownloadProgress(
+                                    trackId = activeTrack.id,
+                                    states = viewModel.downloadStates
+                                )
+                            }
+
+                            // 15 dp here plus the 13 dp from the 32 dp hit target's
+                            // top edge to the 6 dp bar centre the visible bar 28 dp
+                            // below the artist line box (spec §5.9 gap ≈28–30 dp).
+                            Spacer(modifier = Modifier.height(15.dp))
+
+                            SeekSection(
+                                positionFlow = viewModel.positionMs,
+                                durationFlow = viewModel.durationMs,
+                                onSeek = { viewModel.seekTo(it) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PlayerInfoMargin)
+                            )
+
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
                     }
-                    if (visualizerOn) {
-                        LiveSpectrumBars(
-                            tapper = viewModel.spectrumTapper,
-                            isPlaying = isPlaying,
-                            accentColor = Color.White,
-                            reducedMotion = rememberReducedMotion(),
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(36.dp)
-                        )
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(PlayerStageGap))
-
-                Text(
-                    text = activeTrack.title,
-                    style = ElaraTheme.type.playerTitle,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PlayerInfoMargin)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val rawArtist = activeTrack.artist.orEmpty()
-                val hasArtist = rawArtist.trim().isNotEmpty()
-                Text(
-                    text = rawArtist,
-                    style = ElaraTheme.type.playerArtist,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PlayerInfoMargin)
-                        .then(
-                            if (hasArtist) {
-                                Modifier.clickable(
-                                    role = Role.Button,
-                                    onClickLabel = "Open artist"
-                                ) {
-                                    onOpenArtist(rawArtist.trim(), activeTrack)
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PlayerInfoMargin)
-                ) {
-                    PlayerDownloadProgress(
-                        trackId = activeTrack.id,
-                        states = viewModel.downloadStates
-                    )
-                }
-
-                // 15 dp here plus the 13 dp from the 32 dp hit target's top
-                // edge to the 6 dp bar centre the visible bar 28 dp below the
-                // artist line box (spec §5.9 gap ≈28–30 dp).
-                Spacer(modifier = Modifier.height(15.dp))
-
-                SeekSection(
-                    positionFlow = viewModel.positionMs,
-                    durationFlow = viewModel.durationMs,
-                    onSeek = { viewModel.seekTo(it) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PlayerInfoMargin)
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Push the transport row down to sit just above the bottom
-                // utility row, leaving breathing room above rather than an
-                // empty band below the controls.
-                Spacer(modifier = Modifier.weight(1f))
-
+                // Transport + utility stay pinned at the bottom in both modes,
+                // below the artwork/lyrics stage, so playback controls remain
+                // reachable while lyrics fill the screen.
                 TransportControls(
                     playing = isPlaying && playbackError == null,
                     onPrevious = { viewModel.previous() },
@@ -859,9 +900,10 @@ private fun PlayerSystemBars(navigationBackground: Color) {
 }
 
 /**
- * Synced lyrics stage, replacing the artwork rectangle in lyrics mode. All
- * follow/scroll/tap-to-seek behavior is the existing logic; only styling and
- * isolated position collection are new.
+ * Synced lyrics stage used by the full-screen lyrics mode. The stage fills the
+ * space above the pinned transport/utility rows, while the whole-player scrim
+ * sits behind it and the controls. All follow/scroll/tap-to-seek behavior is
+ * the existing logic; only styling and isolated position collection are new.
  */
 @Composable
 private fun LyricsStage(
@@ -919,11 +961,7 @@ private fun LyricsStage(
             }
     }
 
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black.copy(alpha = LyricsStyle.ScrimAlpha))
-    ) {
+    Box(modifier = modifier) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             when {
                 isLoading -> Box(
@@ -965,7 +1003,12 @@ private fun LyricsStage(
                         modifier = Modifier
                             .fillMaxSize()
                             .lyricsEdgeFade(),
-                        contentPadding = PaddingValues(top = 40.dp, bottom = 40.dp),
+                        contentPadding = PaddingValues(
+                            start = PlayerInfoMargin,
+                            end = PlayerInfoMargin,
+                            top = 40.dp,
+                            bottom = 40.dp
+                        ),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         itemsIndexed(
