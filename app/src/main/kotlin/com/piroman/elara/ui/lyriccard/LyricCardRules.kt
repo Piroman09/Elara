@@ -1,0 +1,64 @@
+package com.piroman.elara.ui.lyriccard
+
+import com.piroman.elara.data.model.LyricLine
+import com.piroman.elara.data.model.Track
+
+/** Snapshot captured when the listener long-presses a lyric line. */
+internal data class LyricShareRequest(
+    val track: Track,
+    val lyrics: List<LyricLine>,
+    val lineIndex: Int
+)
+
+/**
+ * Pure lyric-card decisions: which lines go on the card, how they are
+ * captioned, and how the cache file is named. Kept Android-free so the
+ * selection rules stay testable on the JVM.
+ */
+internal object LyricCardRules {
+    const val MaxLines = 3
+
+    /**
+     * Picks up to [count] non-blank lines starting at [startIndex], walking
+     * forward over blank/instrumental gaps. Returns empty when the pressed
+     * line is blank or out of range, so blank rows cannot open an empty card.
+     */
+    fun selectLines(lyrics: List<LyricLine>, startIndex: Int, count: Int): List<String> {
+        if (startIndex !in lyrics.indices) return emptyList()
+        if (lyrics[startIndex].text.isBlank()) return emptyList()
+
+        val wanted = count.coerceIn(1, MaxLines)
+        val selected = ArrayList<String>(wanted)
+        for (index in startIndex until lyrics.size) {
+            val text = lyrics[index].text.trim()
+            if (text.isEmpty()) continue
+            selected += text
+            if (selected.size == wanted) break
+        }
+        return selected
+    }
+
+    /** Available line-count choices (1..3) from the pressed line onward. */
+    fun lineCountOptions(lyrics: List<LyricLine>, startIndex: Int): List<Int> {
+        if (selectLines(lyrics, startIndex, 1).isEmpty()) return emptyList()
+        return (1..MaxLines).filter { count ->
+            selectLines(lyrics, startIndex, count).size == count
+        }
+    }
+
+    fun title(track: Track): String = track.title.trim().ifBlank { "Unknown title" }
+
+    fun artist(track: Track): String = track.artist.trim().ifBlank { "Unknown artist" }
+
+    /** Caption attached to the share intent alongside the rendered image. */
+    fun shareCaption(track: Track, lines: List<String>): String {
+        val lyric = lines
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+        return "\"$lyric\"\n${title(track)} · ${artist(track)}\nShared from Elara"
+    }
+
+    /** PNG file name for cache and gallery output. */
+    fun fileName(timestampMs: Long): String = "elara-lyric-$timestampMs.png"
+}
