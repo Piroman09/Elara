@@ -60,7 +60,7 @@ jobs:
       # No `clean`: the checkout is already clean, and this task is pointlessly
       # slow here anyway (a measured ~5 files/sec on the dev machine).
       #
-      # `testDebugUnitTest` -> 68 JVM tests, and it compiles the debug variant.
+      # `testDebugUnitTest` -> runs the JVM unit-test suite and compiles the debug variant.
       # `assembleRelease`   -> R8 + lintVital + signing, then verifyReleaseDex.
       - name: Test and build verified release
         run: ./gradlew testDebugUnitTest assembleRelease --console=plain

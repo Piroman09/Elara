@@ -16,10 +16,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Python bytecode (server/)
-__pycache__/
-*.py[cod]
-
 # Stale build scratch dirs
 G_HOME/
 SAFE_BUILD/
@@ -32,9 +28,8 @@ build_fixed/
 .gradle_v1/
 .gradle_v2/
 
-# Web artifacts / Environment
+# Environment / local secrets
 .env
-node_modules/
 
 # Local scratch / scraped API dumps (not source; some carry short-lived tokens)
 signup.json
