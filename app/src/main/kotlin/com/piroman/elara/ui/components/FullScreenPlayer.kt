@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -115,6 +116,9 @@ import com.piroman.elara.data.model.LyricLine
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
+import com.piroman.elara.ui.lyriccard.LyricCardRules
+import com.piroman.elara.ui.lyriccard.LyricShareRequest
+import com.piroman.elara.ui.lyriccard.LyricShareSheet
 import com.piroman.elara.ui.theme.BackdropKind
 import com.piroman.elara.ui.theme.ElaraTheme
 import com.piroman.elara.ui.theme.Motion
@@ -167,6 +171,7 @@ fun FullScreenPlayer(
 
     var showLyrics by remember { mutableStateOf(false) }
     var showPlaybackSheet by remember { mutableStateOf(false) }
+    var lyricShareRequest by remember { mutableStateOf<LyricShareRequest?>(null) }
     var visualizerOn by rememberSaveable { mutableStateOf(false) }
 
     val activeTrack = track ?: return
@@ -189,6 +194,7 @@ fun FullScreenPlayer(
 
     BackHandler(enabled = true) {
         when {
+            lyricShareRequest != null -> lyricShareRequest = null
             isQueueOpen -> viewModel.setQueueOpen(false)
             showLyrics -> showLyrics = false
             showPlaybackSheet -> showPlaybackSheet = false
@@ -304,6 +310,13 @@ fun FullScreenPlayer(
                                     positionFlow = viewModel.positionMs,
                                     durationFlow = viewModel.durationMs,
                                     onSeek = { viewModel.seekTo(it) },
+                                    onShareLine = { lineIndex ->
+                                        lyricShareRequest = LyricShareRequest(
+                                            track = activeTrack,
+                                            lyrics = lyrics,
+                                            lineIndex = lineIndex
+                                        )
+                                    },
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -487,6 +500,13 @@ fun FullScreenPlayer(
                 showPlaybackSheet = false
                 onSettings()
             }
+        )
+    }
+
+    lyricShareRequest?.let { request ->
+        LyricShareSheet(
+            request = request,
+            onDismissRequest = { lyricShareRequest = null }
         )
     }
 }
@@ -1019,6 +1039,7 @@ private fun LyricsStage(
     positionFlow: StateFlow<Long>,
     durationFlow: StateFlow<Long>,
     onSeek: (Long) -> Unit,
+    onShareLine: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val positionState = positionFlow.collectAsState()
@@ -1142,7 +1163,15 @@ private fun LyricsStage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clickable(onClickLabel = "Jump to this line") {
+                                    .combinedClickable(
+                                        onClickLabel = "Jump to this line",
+                                        onLongClickLabel = "Share lyric card",
+                                        onLongClick = {
+                                            if (LyricCardRules.selectLines(lyrics, index, 1).isNotEmpty()) {
+                                                onShareLine(index)
+                                            }
+                                        }
+                                    ) {
                                         followActive = true
                                         onSeek(lyricSeekTargetMs(line.time, durationState.value))
                                         scope.launch {
