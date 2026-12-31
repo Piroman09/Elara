@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutId="search"
+        android:shortcutLongLabel="@string/shortcut_search_long"
+        android:shortcutShortLabel="@string/shortcut_search_short">
+        <intent
+            android:action="com.piroman.elara.shortcut.SEARCH"
+            android:targetClass="com.piroman.elara.MainActivity"
+            android:targetPackage="com.piroman.elara" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_liked"
+        android:shortcutId="liked_songs"
+        android:shortcutLongLabel="@string/shortcut_liked_long"
+        android:shortcutShortLabel="@string/shortcut_liked_short">
+        <intent
+            android:action="com.piroman.elara.shortcut.LIKED_SONGS"
+            android:targetClass="com.piroman.elara.MainActivity"
+            android:targetPackage="com.piroman.elara" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_downloads"
+        android:shortcutId="downloads"
+        android:shortcutLongLabel="@string/shortcut_downloads_long"
+        android:shortcutShortLabel="@string/shortcut_downloads_short">
+        <intent
+            android:action="com.piroman.elara.shortcut.DOWNLOADS"
+            android:targetClass="com.piroman.elara.MainActivity"
+            android:targetPackage="com.piroman.elara" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shuffle"
+        android:shortcutId="shuffle"
+        android:shortcutLongLabel="@string/shortcut_shuffle_long"
+        android:shortcutShortLabel="@string/shortcut_shuffle_short">
+        <intent
+            android:action="com.piroman.elara.shortcut.SHUFFLE"
+            android:targetClass="com.piroman.elara.MainActivity"
+            android:targetPackage="com.piroman.elara" />
+    </shortcut>
+</shortcuts>

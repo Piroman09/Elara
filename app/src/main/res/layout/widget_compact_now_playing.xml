@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/compact_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/widget_open_description"
+    android:padding="3dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_card_bg">
+
+        <ImageView
+            android:id="@+id/compact_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/widget_compact_art_bg"
+            android:contentDescription="@string/widget_artwork_description"
+            android:scaleType="centerCrop"
+            android:src="@drawable/widget_art_placeholder" />
+
+        <ImageView
+            android:id="@+id/compact_play_pause"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="10dp"
+            android:background="@drawable/widget_play_bg"
+            android:clickable="true"
+            android:contentDescription="@string/widget_play_pause_description"
+            android:padding="9dp"
+            android:src="@drawable/ic_stat_play" />
+    </FrameLayout>
+</FrameLayout>

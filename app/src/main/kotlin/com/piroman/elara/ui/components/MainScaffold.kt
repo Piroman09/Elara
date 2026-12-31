@@ -38,6 +38,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.piroman.elara.AppShortcut
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.data.ElaraDerivations
@@ -73,7 +74,11 @@ private fun screenExit(): ExitTransition = fadeOut(tween(120))
  * player / queue / update overlays above it.
  */
 @Composable
-fun MainScaffold(viewModel: MainViewModel = viewModel()) {
+fun MainScaffold(
+    viewModel: MainViewModel = viewModel(),
+    shortcut: AppShortcut? = null,
+    onShortcutConsumed: () -> Unit = {}
+) {
     val colors = ElaraTheme.colors
     val navController = rememberNavController()
 
@@ -160,6 +165,50 @@ fun MainScaffold(viewModel: MainViewModel = viewModel()) {
                 ElaraDerivations.encodeRouteLabel(album) + "/" +
                 ElaraDerivations.encodeRouteLabel(seedId.ifBlank { " " })
         )
+    }
+
+    LaunchedEffect(shortcut) {
+        if (shortcut != null && shortcut != AppShortcut.SHUFFLE) {
+            // A shortcut should land on its screen, not behind an open player.
+            viewModel.setPlayerExpanded(false)
+            viewModel.setQueueOpen(false)
+        }
+        when (shortcut) {
+            AppShortcut.SEARCH -> {
+                selectTab(ElaraTab.SEARCH)
+                onShortcutConsumed()
+            }
+            AppShortcut.LIKED_SONGS -> {
+                ownerTab = ElaraTab.LIBRARY
+                navController.navigate("playlist/liked") {
+                    popUpTo(ElaraTab.HOME.route) { inclusive = false }
+                    launchSingleTop = true
+                }
+                onShortcutConsumed()
+            }
+            AppShortcut.DOWNLOADS -> {
+                ownerTab = ElaraTab.LIBRARY
+                navController.navigate("downloads") {
+                    popUpTo(ElaraTab.HOME.route) { inclusive = false }
+                    launchSingleTop = true
+                }
+                onShortcutConsumed()
+            }
+            AppShortcut.SHUFFLE -> {
+                val libraryPool = (
+                    viewModel.likedTracks.value +
+                        viewModel.downloadedTracks.value.map { it.track }
+                ).distinctBy { it.id }
+                if (libraryPool.isNotEmpty()) {
+                    val shuffled = libraryPool.shuffled()
+                    viewModel.playTrack(shuffled.first(), shuffled)
+                } else {
+                    selectTab(ElaraTab.LIBRARY)
+                }
+                onShortcutConsumed()
+            }
+            null -> Unit
+        }
     }
 
     CompositionLocalProvider(LocalShellBottomInset provides shellInset) {

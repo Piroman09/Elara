@@ -67,6 +67,9 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // The service can be started by a home-screen widget while the UI
+        // process is absent; make sure restored queues still resolve streams.
+        PlaybackResolvers.ensureWired(this)
         val manager = PlaybackManager.getInstance(this)
         val player = QueueAwarePlayer(
             player = manager.exoPlayer,

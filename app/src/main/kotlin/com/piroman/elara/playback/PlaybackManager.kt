@@ -25,6 +25,7 @@ import com.piroman.elara.data.stats.ListeningStatsManager
 import com.piroman.elara.data.model.SpeedMode
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.data.model.listTypeOf
+import com.piroman.elara.widget.NowPlayingWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
@@ -504,6 +506,15 @@ class PlaybackManager private constructor(context: Context) {
                     wrappedStats?.flush()
                 }
                 delay(400)
+            }
+        }
+
+        // Home-screen widgets mirror the current track and play/pause state.
+        // Reading state from this single observer covers app taps, notification
+        // controls, widget buttons and restored queues alike.
+        scope.launch {
+            combine(_currentTrack, _isPlaying) { _, _ -> Unit }.collect {
+                NowPlayingWidgetUpdater.requestUpdate(appContext)
             }
         }
     }

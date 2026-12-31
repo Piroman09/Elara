@@ -28,6 +28,7 @@ Existing installs update in place and keep their library, playlists, downloads, 
 
 - **Elara UI** — four-tab shell (Home, Explore, Library, Search), light/dark themes, custom launcher icon, and a responsive Now Playing screen.
 - **Now Playing** — blurred current-album-art backdrop, fullscreen synced lyrics, Up Next queue with reorder/remove, live spectrum visualizer, playback options ("More") sheet, sleep timer, equalizer, playback speed, fade-out/crossfade, auto-play, and data saver.
+- **Home-screen widgets & shortcuts** — wide Now Playing widget (artwork, title/artist, previous / play-pause / next) and compact 2×2 cover tile, plus launcher long-press shortcuts for Search, Liked Songs, Downloads, and Shuffle.
 - **Music sources** — JioSaavn and YouTube Music playback sources selectable in Settings; Apple iTunes catalog/charts for discovery; LRCLIB and Musixmatch for lyrics.
 - **Library** — liked songs, custom playlists, albums, artists, downloads, and Spotify playlist import.
 - **Offline downloads** — saves to `Music/Elara/` via Android's DownloadManager with live progress and storage controls.

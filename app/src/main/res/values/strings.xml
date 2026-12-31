@@ -1,3 +1,25 @@
 <resources>
     <string name="app_name">Elara</string>
+
+    <!-- Home-screen widgets -->
+    <string name="widget_wide_label">Elara Now Playing</string>
+    <string name="widget_compact_label">Elara Compact Player</string>
+    <string name="widget_wide_description">Now playing with cover art and playback controls</string>
+    <string name="widget_compact_description">Album art tile with play or pause</string>
+    <string name="widget_empty_prompt">Tap to start listening</string>
+    <string name="widget_open_description">Open Elara</string>
+    <string name="widget_artwork_description">Album artwork</string>
+    <string name="widget_play_pause_description">Play or pause</string>
+    <string name="widget_previous_description">Previous track</string>
+    <string name="widget_next_description">Next track</string>
+
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search Elara</string>
+    <string name="shortcut_liked_short">Liked Songs</string>
+    <string name="shortcut_liked_long">Open Liked Songs</string>
+    <string name="shortcut_downloads_short">Downloads</string>
+    <string name="shortcut_downloads_long">Open Downloads</string>
+    <string name="shortcut_shuffle_short">Shuffle</string>
+    <string name="shortcut_shuffle_long">Shuffle your library</string>
 </resources>

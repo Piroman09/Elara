@@ -1,6 +1,7 @@
 package com.piroman.elara
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +13,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import com.piroman.elara.data.history.PlayHistoryManager
 import com.piroman.elara.data.history.WrappedStatsManager
@@ -34,6 +36,13 @@ class MainActivity : ComponentActivity() {
      * That is the whole point: [onResume] has to be able to reach it.
      */
     private val viewModel: MainViewModel by viewModels()
+
+    /**
+     * Pending launcher-shortcut destination. Held as Compose state so a
+     * shortcut that arrives while the activity is already running ([onNewIntent])
+     * drives the same navigation path as a cold launch.
+     */
+    private val shortcutState = mutableStateOf<AppShortcut?>(null)
 
     /**
      * Keeps Home's rows from going stale while the app sits in the background.
@@ -83,6 +92,7 @@ class MainActivity : ComponentActivity() {
         // resolved System/Light/Dark theme on every mode change.
         enableEdgeToEdge()
         installCrashLogger()
+        consumeLaunchIntent(intent)
 
         requestNotificationPermission()
 
@@ -93,7 +103,38 @@ class MainActivity : ComponentActivity() {
             val mode by viewModel.themeMode.collectAsState()
             val darkTheme = mode.isDark(isSystemInDarkTheme())
             ElaraTheme(darkTheme = darkTheme) {
-                MainScaffold()
+                MainScaffold(
+                    shortcut = shortcutState.value,
+                    onShortcutConsumed = { shortcutState.value = null }
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeLaunchIntent(intent)
+    }
+
+    /**
+     * Handles intents from the home-screen widgets and static launcher
+     * shortcuts. The action is cleared after handling so a configuration
+     * change cannot replay a one-shot navigation command.
+     */
+    private fun consumeLaunchIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        when {
+            action == AppActions.OPEN_NOW_PLAYING -> {
+                if (viewModel.currentTrack.value != null) {
+                    viewModel.setPlayerExpanded(true)
+                }
+                intent.action = null
+            }
+            else -> {
+                val shortcut = shortcutForAction(action) ?: return
+                shortcutState.value = shortcut
+                intent.action = null
             }
         }
     }
