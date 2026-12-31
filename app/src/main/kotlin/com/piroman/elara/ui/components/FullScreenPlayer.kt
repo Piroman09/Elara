@@ -74,6 +74,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -84,11 +86,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -104,6 +108,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.piroman.elara.data.download.DownloadManager
 import com.piroman.elara.data.download.DownloadProgressFormat
 import com.piroman.elara.data.model.LyricLine
@@ -113,6 +118,7 @@ import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.theme.BackdropKind
 import com.piroman.elara.ui.theme.ElaraTheme
 import com.piroman.elara.ui.theme.Motion
+import com.piroman.elara.ui.theme.PlayerArtworkScrimStops
 import com.piroman.elara.ui.theme.playerBackdrop
 import com.piroman.elara.ui.theme.rememberPlayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
@@ -136,10 +142,14 @@ private val PlayerStageGap = 32.dp
 private val PlayerInfoMargin = 30.dp
 private val PlayerDismissThreshold = 120.dp
 private val PlayerFlingThreshold = 400.dp
+private val PlayerArtworkBlurRadius = 48.dp
+private const val PlayerArtworkBlurSamplePx = 64
+private const val PlayerArtworkBlurOverscan = 1.2f
 
 /**
  * Full-screen Now Playing overlay. Drawn over the shell with no tab bar or
- * mini player; the backdrop is the full-bleed §3.2 player gradient.
+ * mini player; the backdrop is a blurred copy of the current artwork over the
+ * full-bleed §3.2 player gradient fallback.
  */
 @Composable
 fun FullScreenPlayer(
@@ -160,10 +170,11 @@ fun FullScreenPlayer(
     var visualizerOn by rememberSaveable { mutableStateOf(false) }
 
     val activeTrack = track ?: return
+    val albumArt = activeTrack.albumArt
 
     val colors = ElaraTheme.colors
-    val backdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.NOW_PLAYING)
-    val upNextBackdrop = rememberPlayerBackdrop(activeTrack.albumArt, BackdropKind.UP_NEXT)
+    val backdrop = rememberPlayerBackdrop(albumArt, BackdropKind.NOW_PLAYING)
+    val upNextBackdrop = rememberPlayerBackdrop(albumArt, BackdropKind.UP_NEXT)
     val lyricsScrimAlpha by animateFloatAsState(
         targetValue = if (showLyrics) LyricsStyle.ScrimAlpha else 0f,
         animationSpec = tween(180),
@@ -217,6 +228,20 @@ fun FullScreenPlayer(
             .playerBackdrop(backdrop)
             .then(rootDragModifier)
     ) {
+        // Blurred current artwork replaces the flat gradient in normal mode.
+        // Fading it out while lyrics open keeps the approved full-screen lyrics
+        // surface and its scrim visually unchanged.
+        if (albumArt.isNotBlank()) {
+            val artworkBackdropAlpha =
+                1f - (lyricsScrimAlpha / LyricsStyle.ScrimAlpha).coerceIn(0f, 1f)
+            ArtworkBlurredBackdrop(
+                albumArt = albumArt,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = artworkBackdropAlpha }
+            )
+        }
+
         // Light theme: a 10% dark band behind the status bar keeps the white
         // system icons legible over the dusty-rose top of the backdrop.
         if (!colors.isDark) {
@@ -307,7 +332,7 @@ fun FullScreenPlayer(
                         ) {
                             Box(modifier = Modifier.size(artSize)) {
                                 NowPlayingArtwork(
-                                    albumArt = activeTrack.albumArt,
+                                    albumArt = albumArt,
                                     modifier = Modifier.fillMaxSize()
                                 )
                                 if (visualizerOn) {
@@ -462,6 +487,50 @@ fun FullScreenPlayer(
                 showPlaybackSheet = false
                 onSettings()
             }
+        )
+    }
+}
+
+/**
+ * Full-bleed blurred copy of the current cover with a contrast-safe dark
+ * scrim. Loading a tiny sample keeps the blur cheap and smooth; on API < 31
+ * (where Compose's blur is a no-op) the scaled sample still reads as a soft
+ * color wash, and the base gradient remains underneath for missing/failed art.
+ */
+@Composable
+private fun ArtworkBlurredBackdrop(
+    albumArt: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val request = remember(albumArt) {
+        ImageRequest.Builder(context)
+            .data(albumArt)
+            .size(PlayerArtworkBlurSamplePx, PlayerArtworkBlurSamplePx)
+            .allowHardware(false)
+            .build()
+    }
+    Box(modifier = modifier) {
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.High,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = PlayerArtworkBlurOverscan
+                    scaleY = PlayerArtworkBlurOverscan
+                }
+                .blur(
+                    radius = PlayerArtworkBlurRadius,
+                    edgeTreatment = BlurredEdgeTreatment.Unbounded
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(*PlayerArtworkScrimStops))
         )
     }
 }

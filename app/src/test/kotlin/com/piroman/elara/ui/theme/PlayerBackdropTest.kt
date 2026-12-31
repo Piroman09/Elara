@@ -47,6 +47,25 @@ class PlayerBackdropTest {
     }
 
     @Test
+    fun blurredArtworkScrimKeepsWhiteTextReadableOverBrightCovers() {
+        val top = PlayerArtworkScrimStops.first()
+        val worstTop = compositeOver(Color.Black, top.second.alpha, Color.White)
+        assertTrue(
+            "top status icon contrast",
+            contrastRatio(Color.White, worstTop) >= 3.0
+        )
+        for ((position, scrim) in PlayerArtworkScrimStops) {
+            if (position >= 0.55f) {
+                val worstCase = compositeOver(Color.Black, scrim.alpha, Color.White)
+                assertTrue(
+                    "position=$position body contrast",
+                    contrastRatio(Color.White, worstCase) >= 4.5
+                )
+            }
+        }
+    }
+
+    @Test
     fun fallbackMidAndBottomPassWhiteContrast() {
         for (dark in listOf(false, true)) {
             for (kind in BackdropKind.entries) {

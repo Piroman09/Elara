@@ -16,6 +16,21 @@ enum class BackdropKind { NOW_PLAYING, UP_NEXT }
 data class BackdropStops(val top: Color, val middle: Color, val bottom: Color)
 
 /**
+ * Vertical black scrim over the blurred album-art player background. The
+ * lower stops keep white player text at WCAG AA even over a pure white cover
+ * while leaving the blurred artwork colors visible near the top.
+ */
+internal val PlayerArtworkScrimStops: Array<Pair<Float, Color>> = arrayOf(
+    0.00f to Color.Black.copy(alpha = 0.48f),
+    0.12f to Color.Black.copy(alpha = 0.38f),
+    0.42f to Color.Black.copy(alpha = 0.40f),
+    0.55f to Color.Black.copy(alpha = 0.58f),
+    0.62f to Color.Black.copy(alpha = 0.66f),
+    0.74f to Color.Black.copy(alpha = 0.73f),
+    1.00f to Color.Black.copy(alpha = 0.86f)
+)
+
+/**
  * Player/Up Next backdrop recipes (spec §3.2). Pure color math so fallback
  * stops and contrast guarantees can be unit tested without Android.
  */
