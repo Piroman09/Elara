@@ -72,12 +72,10 @@ internal object LyricCardRenderer {
 
         val appContext = context.applicationContext
         val artwork = loadArtwork(appContext, track.albumArt)
+        // Do not recycle `artwork`: a BitmapDrawable returned by Coil can alias
+        // its memory-cache bitmap, and recycling it would blank covers elsewhere.
         return withContext(Dispatchers.Default) {
-            try {
-                drawCard(appContext, track, cleanLines, artwork)
-            } finally {
-                artwork?.recycle()
-            }
+            drawCard(appContext, track, cleanLines, artwork)
         }
     }
 
