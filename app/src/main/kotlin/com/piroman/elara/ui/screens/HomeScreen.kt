@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.piroman.elara.ui.LazyKeys
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.components.ElaraCoverTile
-import com.piroman.elara.ui.components.ElaraIcons
 import com.piroman.elara.ui.components.ElaraLargeHeader
 import com.piroman.elara.ui.components.ElaraSectionHeader
 import com.piroman.elara.ui.components.ElaraTopPickCard
@@ -51,18 +52,18 @@ import com.piroman.elara.ui.data.ElaraDerivations
 import com.piroman.elara.ui.theme.ElaraTheme
 
 @Composable
-private fun AccountButton(onClick: () -> Unit) {
+private fun SettingsButton(onClick: () -> Unit) {
     val colors = ElaraTheme.colors
     Box(
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .testTag("home_account"),
+            .testTag("home_settings"),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = ElaraIcons.Account,
+            imageVector = Icons.Default.Settings,
             contentDescription = "Settings",
             tint = colors.accent,
             modifier = Modifier.size(31.dp)
@@ -206,7 +207,7 @@ fun HomeScreen(
                 item(key = "header") {
                     ElaraLargeHeader(
                         title = "Listen Now",
-                        right = { AccountButton(onClick = onOpenSettings) }
+                        right = { SettingsButton(onClick = onOpenSettings) }
                     )
                 }
 

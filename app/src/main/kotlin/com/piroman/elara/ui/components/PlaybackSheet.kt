@@ -63,7 +63,7 @@ import com.piroman.elara.ui.theme.ElaraTheme
 internal val SleepTimerOptions = listOf<Int?>(null, 5, 15, 30, 45, 60)
 
 /**
- * The Playback ("Speaker") sheet: playback modes, queue actions, track
+ * The Playback ("More") sheet: playback modes, queue actions, track
  * actions and the visualizer toggle. Every action routes through the existing
  * [MainViewModel] surface; the sheet owns only its ephemeral UI state.
  */

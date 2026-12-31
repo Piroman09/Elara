@@ -49,7 +49,7 @@ private fun SettingsGroup(
 }
 
 /**
- * Settings hub reached from the Home account avatar and Library "Edit":
+ * Settings hub reached from the Home settings button and Library "Edit":
  * Playback, Library and Listening groups, with the existing Music Source &
  * backup dialog hosted internally.
  */

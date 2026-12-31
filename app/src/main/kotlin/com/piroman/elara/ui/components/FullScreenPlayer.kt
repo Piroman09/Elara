@@ -426,7 +426,7 @@ fun FullScreenPlayer(
                     onNext = { viewModel.next() },
                     showLyrics = showLyrics,
                     onLyrics = { showLyrics = !showLyrics },
-                    onSpeaker = { showPlaybackSheet = true },
+                    onMore = { showPlaybackSheet = true },
                     onUpNext = { viewModel.setQueueOpen(true) }
                 )
             }
@@ -797,7 +797,7 @@ private fun PlayerBottomControls(
     onNext: () -> Unit,
     showLyrics: Boolean,
     onLyrics: () -> Unit,
-    onSpeaker: () -> Unit,
+    onMore: () -> Unit,
     onUpNext: () -> Unit
 ) {
     TransportControls(
@@ -820,7 +820,7 @@ private fun PlayerBottomControls(
     UtilityRow(
         showLyrics = showLyrics,
         onLyrics = onLyrics,
-        onSpeaker = onSpeaker,
+        onMore = onMore,
         onUpNext = onUpNext
     )
 }
@@ -917,7 +917,7 @@ private fun PlaybackErrorPill(
 private fun UtilityRow(
     showLyrics: Boolean,
     onLyrics: () -> Unit,
-    onSpeaker: () -> Unit,
+    onMore: () -> Unit,
     onUpNext: () -> Unit
 ) {
     Row(
@@ -935,10 +935,10 @@ private fun UtilityRow(
             onClick = onLyrics
         )
         UtilityButton(
-            label = "Speaker",
-            description = "Speaker and playback options",
+            label = "More",
+            description = "More playback options",
             color = Color.White,
-            onClick = onSpeaker
+            onClick = onMore
         )
         UtilityButton(
             label = "Up Next",
