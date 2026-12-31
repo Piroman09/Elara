@@ -94,4 +94,26 @@ class LyricCardRulesTest {
     fun `file name is a png with timestamp`() {
         assertEquals("elara-lyric-1700000000000.png", LyricCardRules.fileName(1_700_000_000_000L))
     }
+
+    @Test
+    fun `center crop window frames wide tall and matching artwork`() {
+        assertEquals(
+            CropWindow(left = 2, top = 0, width = 16, height = 20),
+            LyricCardRules.centerCrop(20, 20, 4, 5)
+        )
+        assertEquals(
+            CropWindow(left = 0, top = 100, width = 100, height = 100),
+            LyricCardRules.centerCrop(100, 300, 1, 1)
+        )
+        assertEquals(
+            CropWindow(left = 0, top = 0, width = 40, height = 50),
+            LyricCardRules.centerCrop(40, 50, 4, 5)
+        )
+    }
+
+    @Test
+    fun `center crop returns an empty window for invalid dimensions`() {
+        assertEquals(CropWindow(0, 0, 0, 0), LyricCardRules.centerCrop(0, 20, 4, 5))
+        assertEquals(CropWindow(0, 0, 0, 0), LyricCardRules.centerCrop(20, 20, 0, 5))
+    }
 }

@@ -2,6 +2,15 @@ package com.piroman.elara.ui.lyriccard
 
 import com.piroman.elara.data.model.LyricLine
 import com.piroman.elara.data.model.Track
+import kotlin.math.roundToInt
+
+/** Source rectangle (in pixels) used to centre-crop artwork. */
+internal data class CropWindow(
+    val left: Int,
+    val top: Int,
+    val width: Int,
+    val height: Int
+)
 
 /** Snapshot captured when the listener long-presses a lyric line. */
 internal data class LyricShareRequest(
@@ -61,4 +70,31 @@ internal object LyricCardRules {
 
     /** PNG file name for cache and gallery output. */
     fun fileName(timestampMs: Long): String = "elara-lyric-$timestampMs.png"
+
+    /**
+     * Centre-crop window that gives [srcWidth] x [srcHeight] the aspect of
+     * [dstWidth] x [dstHeight]. Invalid dimensions return an empty window.
+     */
+    fun centerCrop(srcWidth: Int, srcHeight: Int, dstWidth: Int, dstHeight: Int): CropWindow {
+        if (srcWidth <= 0 || srcHeight <= 0 || dstWidth <= 0 || dstHeight <= 0) {
+            return CropWindow(0, 0, 0, 0)
+        }
+        val srcAspectScaled = srcWidth.toLong() * dstHeight
+        val dstAspectScaled = dstWidth.toLong() * srcHeight
+        return when {
+            srcAspectScaled > dstAspectScaled -> {
+                val cropWidth = (srcHeight.toDouble() * dstWidth / dstHeight)
+                    .roundToInt()
+                    .coerceIn(1, srcWidth)
+                CropWindow((srcWidth - cropWidth) / 2, 0, cropWidth, srcHeight)
+            }
+            srcAspectScaled < dstAspectScaled -> {
+                val cropHeight = (srcWidth.toDouble() * dstHeight / dstWidth)
+                    .roundToInt()
+                    .coerceIn(1, srcHeight)
+                CropWindow(0, (srcHeight - cropHeight) / 2, srcWidth, cropHeight)
+            }
+            else -> CropWindow(0, 0, srcWidth, srcHeight)
+        }
+    }
 }
