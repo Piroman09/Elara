@@ -169,6 +169,13 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.22.1 (build 30) - Blurred artwork player background. Now Playing
+        // uses the current song's cover as a fullscreen blurred backdrop with
+        // a contrast-safe dark scrim so title, controls and status icons stay
+        // legible. Missing or failed artwork falls back to the existing
+        // artwork-derived gradient, and lyrics / Up Next layouts and playback,
+        // download, persistence, updater and signing behavior are unchanged.
+        //
         // 1.22.0 (build 29) - Elara redesign. Complete UI refresh matching the
         // Elara visual system across Home, Explore, Library, Search, Now
         // Playing, Up Next, Downloads, Settings, Stats, Wrapped, playlists,
@@ -390,8 +397,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 29
-        versionName = "1.22.0"
+        versionCode = 30
+        versionName = "1.22.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
