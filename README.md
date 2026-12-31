@@ -1,11 +1,33 @@
+<div align="center">
+
 # ELARA
 
-ELARA is a standalone Android music player and discovery app built with Kotlin and Jetpack Compose. Everything runs on the device: it talks directly to music, catalog, lyrics, and update services over the network. There is no web app, web frontend, or self-hosted backend to run.
+**The Android music app for streaming, downloads, synced lyrics and discovery.**
+
+[![Download latest APK](https://img.shields.io/github/v/release/Piroman09/Elara?display_name=tag&style=for-the-badge&label=Download%20APK&color=9B87FF&logo=android&logoColor=white)](https://github.com/Piroman09/Elara/releases/latest)
+
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#build)
+[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](#build)
+[![Android CI](https://github.com/Piroman09/Elara/actions/workflows/android.yml/badge.svg)](https://github.com/Piroman09/Elara/actions/workflows/android.yml)
+
+</div>
+
+> **Android only.** Elara is a standalone Android app — there is no web app, browser version, or backend server to run. The app connects directly to music, lyrics, catalog, and update services over the network.
+
+## Download & install
+
+1. Open **[GitHub Releases](https://github.com/Piroman09/Elara/releases/latest)** and download the latest `Elara-v*.apk`.
+2. Transfer it to your Android phone (Android 8.0 or newer) and open it. If prompted, allow installing apps from that source.
+3. Open **Elara** and pick your music source in **Settings → Music source & backup**.
+4. Future updates install from inside the app via **Settings → App updates**.
+
+Existing installs update in place and keep their library, playlists, downloads, and history.
 
 ## Features
 
-- **Elara UI** — four-tab shell (Home, Explore, Library, Search), light/dark themes, custom launcher icon, and responsive Now Playing overlay.
-- **Now Playing** — blurred current-album-art backdrop, fullscreen synced lyrics, Up Next queue with reorder/remove, live spectrum visualizer, playback options ("More") sheet, sleep timer, equalizer, playback speed, fade-out/crossfade, auto-play and data saver.
+- **Elara UI** — four-tab shell (Home, Explore, Library, Search), light/dark themes, custom launcher icon, and a responsive Now Playing screen.
+- **Now Playing** — blurred current-album-art backdrop, fullscreen synced lyrics, Up Next queue with reorder/remove, live spectrum visualizer, playback options ("More") sheet, sleep timer, equalizer, playback speed, fade-out/crossfade, auto-play, and data saver.
 - **Music sources** — JioSaavn and YouTube Music playback sources selectable in Settings; Apple iTunes catalog/charts for discovery; LRCLIB and Musixmatch for lyrics.
 - **Library** — liked songs, custom playlists, albums, artists, downloads, and Spotify playlist import.
 - **Offline downloads** — saves to `Music/Elara/` via Android's DownloadManager with live progress and storage controls.
@@ -15,13 +37,12 @@ ELARA is a standalone Android music player and discovery app built with Kotlin a
 
 ## Requirements
 
-- Android Studio or Android SDK with **compileSdk 36** installed
-- **JDK 17+** (the project targets Java 17; local builds are verified with JDK 21)
-- **minSdk 26** (Android 8.0+) and **targetSdk 34**
+- Android **8.0+** (minSdk 26, targetSdk 34)
+- Internet connection for streaming and discovery; downloaded songs play offline
 
 ## Build
 
-From the repository root:
+To build the app yourself you need Android Studio or the Android SDK with **compileSdk 36** installed, plus **JDK 17+** (local builds are verified with JDK 21).
 
 ```powershell
 # JVM unit tests + debug APK
@@ -44,15 +65,15 @@ CI runs the same release gate on every push to `main` using `.github/workflows/a
 
 | Path | Purpose |
 | --- | --- |
-| `app/` | Android application module (Kotlin + Jetpack Compose) |
+| `app/` | Android app module (Kotlin + Jetpack Compose) |
 | `gradle/`, `gradlew*`, `build.gradle`, `settings.gradle` | Gradle build |
 | `.github/workflows/android.yml` | Android CI build and release artifact |
-| `docs/superpowers/` | Historical UI design specs and implementation plans |
+| `docs/superpowers/` | UI design specs and implementation plans |
 | `ATTRIBUTION.md` | Third-party protocol and service attribution |
 
 ## Releases
 
-GitHub releases publish the signed APK as `Elara-<version>.apk`, which the in-app updater discovers through the repository's latest release. Existing installs keep their data across updates; `versionCode` is bumped for every published release.
+GitHub releases publish the signed APK as `Elara-<version>.apk`, which the in-app updater discovers through the repository's latest release. `versionCode` is bumped for every published release.
 
 ## Attribution
 
