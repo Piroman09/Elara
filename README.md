@@ -13,7 +13,7 @@
 
 </div>
 
-> **Android only.** Elara is a standalone Android app — there is no web app, browser version, or backend server to run. The app connects directly to music, lyrics, catalog, and update services over the network.
+> **Android app.** Elara connects directly to music, lyrics, catalog, and update services over the network.
 
 ## Download & install
 
