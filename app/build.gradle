@@ -169,6 +169,15 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.24.0 (build 33) - Reliable capped-stream playback and normal Share
+        // lyric-card chooser. YouTube Music stream resolution now uses VISIONOS
+        // with a validated, rotatable visitor id; playback uses bounded ranged
+        // reads with 403 chunk halving and same-offset URL refresh, and
+        // downloads use the same ranged path. Normal Share now opens a sheet
+        // with Share lyric card (seeded from the current synced line or first
+        // non-blank line, loading lyrics on demand with a text fallback) and
+        // Share as text. Includes everything from 1.23.0.
+        //
         // 1.23.0 (build 32) - Home-screen widgets, launcher shortcuts,
         // shareable lyric cards, and YouTube Music playback fix. Adds wide
         // Now Playing and 2x2 cover widgets with previous/play-pause/next,
@@ -412,8 +421,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 32
-        versionName = "1.23.0"
+        versionCode = 33
+        versionName = "1.24.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
