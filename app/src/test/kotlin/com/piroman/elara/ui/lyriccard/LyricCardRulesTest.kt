@@ -116,4 +116,44 @@ class LyricCardRulesTest {
         assertEquals(CropWindow(0, 0, 0, 0), LyricCardRules.centerCrop(0, 20, 4, 5))
         assertEquals(CropWindow(0, 0, 0, 0), LyricCardRules.centerCrop(20, 20, 0, 5))
     }
+
+    @Test
+    fun `active line index follows playback position`() {
+        val lines = listOf(
+            LyricLine(id = "a", time = 2f, text = "First"),
+            LyricLine(id = "b", time = 3f, text = "Second"),
+            LyricLine(id = "c", time = 4f, text = "Third")
+        )
+
+        assertEquals(-1, LyricCardRules.activeLineIndex(lines, 0L))
+        assertEquals(-1, LyricCardRules.activeLineIndex(lines, 1_999L))
+        assertEquals(0, LyricCardRules.activeLineIndex(lines, 2_000L))
+        assertEquals(1, LyricCardRules.activeLineIndex(lines, 3_500L))
+        assertEquals(2, LyricCardRules.activeLineIndex(lines, 9_000L))
+        assertEquals(-1, LyricCardRules.activeLineIndex(emptyList(), 5_000L))
+    }
+
+    @Test
+    fun `initial line uses non blank current line when available`() {
+        val lines = lyrics("First", "", "Third", "Fourth")
+
+        assertEquals(2, LyricCardRules.initialLineIndex(lines, activeIndex = 2))
+        assertEquals(0, LyricCardRules.initialLineIndex(lines, activeIndex = 0))
+    }
+
+    @Test
+    fun `initial line falls back to first non blank line`() {
+        val lines = lyrics("", "   ", "First words", "Second words")
+
+        assertEquals(2, LyricCardRules.initialLineIndex(lines, activeIndex = null))
+        assertEquals(2, LyricCardRules.initialLineIndex(lines, activeIndex = 1))
+        assertEquals(2, LyricCardRules.initialLineIndex(lines, activeIndex = -1))
+        assertEquals(2, LyricCardRules.initialLineIndex(lines, activeIndex = 99))
+    }
+
+    @Test
+    fun `initial line is minus one when no line has words`() {
+        assertTrue(LyricCardRules.initialLineIndex(emptyList(), activeIndex = null) == -1)
+        assertTrue(LyricCardRules.initialLineIndex(lyrics("", "  "), activeIndex = 1) == -1)
+    }
 }

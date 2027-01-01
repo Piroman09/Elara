@@ -45,6 +45,7 @@ import com.piroman.elara.playback.PlaybackManager
 import com.piroman.elara.playback.PlaybackService
 import com.piroman.elara.playback.RepeatMode
 import com.piroman.elara.data.model.listTypeOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.coroutineScope
@@ -703,6 +704,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         appContext.startActivity(chooser)
     }
+
+    /**
+     * Loads lyrics on demand for the Share chooser. Uses the disk cache when
+     * present; otherwise fetches and caches them. Cancellation propagates so a
+     * dismissed share sheet stops the request, while source/network failures
+     * become an empty list so the chooser can fall back to text sharing.
+     */
+    suspend fun loadLyricsForShare(track: Track): List<LyricLine> =
+        withContext(Dispatchers.IO) {
+            lyricsCache.get(track.id)?.let { return@withContext it }
+            val lyrics = try {
+                repository.getLyrics(track)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            lyricsCache.put(track.id, lyrics)
+            lyrics
+        }
 
     init {
         Log.d("MainViewModel", "Initializing ViewModel")

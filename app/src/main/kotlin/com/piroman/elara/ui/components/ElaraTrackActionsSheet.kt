@@ -41,6 +41,7 @@ import com.piroman.elara.data.model.Track
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.data.DownloadActionKind
 import com.piroman.elara.ui.data.ElaraDerivations
+import com.piroman.elara.ui.lyriccard.TrackShareSheet
 import com.piroman.elara.ui.theme.ElaraTheme
 
 /**
@@ -88,6 +89,7 @@ fun ElaraTrackActionsHost(
     val likedTracks by viewModel.likedTracks.collectAsState()
     val context = LocalContext.current
     var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
+    var sharingTrack by remember { mutableStateOf<Track?>(null) }
     val track = controller.visibleTrack
 
     if (track != null) {
@@ -203,8 +205,9 @@ fun ElaraTrackActionsHost(
                 icon = Icons.Default.Share,
                 label = "Share",
                 onClick = {
+                    val selected = track
                     controller.dismiss()
-                    viewModel.shareTrack(track)
+                    sharingTrack = selected
                 }
             )
 
@@ -229,6 +232,15 @@ fun ElaraTrackActionsHost(
             viewModel = viewModel,
             track = pendingAdd,
             onDismiss = { addToPlaylistTrack = null }
+        )
+    }
+
+    val pendingShare = sharingTrack
+    if (pendingShare != null) {
+        TrackShareSheet(
+            viewModel = viewModel,
+            track = pendingShare,
+            onDismissRequest = { sharingTrack = null }
         )
     }
 }

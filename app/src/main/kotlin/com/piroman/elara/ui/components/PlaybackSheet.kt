@@ -57,6 +57,7 @@ import com.piroman.elara.playback.RepeatMode
 import com.piroman.elara.ui.MainViewModel
 import com.piroman.elara.ui.data.DownloadActionKind
 import com.piroman.elara.ui.data.ElaraDerivations
+import com.piroman.elara.ui.lyriccard.TrackShareSheet
 import com.piroman.elara.ui.theme.ElaraTheme
 
 /** Minute choices offered by the sleep timer. `null` is the "off" entry. */
@@ -78,6 +79,19 @@ fun PlaybackSheet(
     onSettings: () -> Unit
 ) {
     var showAddToPlaylist by remember { mutableStateOf(false) }
+    var sharingTrack by remember { mutableStateOf<Track?>(null) }
+
+    // Share swaps this sheet for the share chooser in one frame; dismissing
+    // the chooser closes the sheet host that is still holding this composable.
+    val shareTarget = sharingTrack
+    if (shareTarget != null) {
+        TrackShareSheet(
+            viewModel = viewModel,
+            track = shareTarget,
+            onDismissRequest = onDismiss
+        )
+        return
+    }
 
     // The add-to-playlist picker is a separate dialog. Returning early swaps
     // the sheet for the existing picker in one frame; dismissing the picker
@@ -207,10 +221,7 @@ fun PlaybackSheet(
             icon = Icons.Default.Share,
             label = "Share",
             iconTint = colors.accent,
-            onClick = {
-                onDismiss()
-                viewModel.shareTrack(track)
-            }
+            onClick = { sharingTrack = track }
         )
         SheetDivider()
 

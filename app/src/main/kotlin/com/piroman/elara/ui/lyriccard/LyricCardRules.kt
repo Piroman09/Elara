@@ -55,6 +55,31 @@ internal object LyricCardRules {
         }
     }
 
+    /**
+     * The lyric line active at [positionMs], using the same timing rule as
+     * the full-screen lyrics stage. Returns -1 before the first timed line or
+     * when there are no lyrics.
+     */
+    fun activeLineIndex(lyrics: List<LyricLine>, positionMs: Long): Int {
+        if (lyrics.isEmpty()) return -1
+        return lyrics.indexOfLast { it.time * 1000f <= positionMs }
+    }
+
+    /**
+     * Start line for a lyric card opened from the normal Share action: the
+     * current line when it has words, otherwise the first non-blank line.
+     * Returns -1 when nothing can be put on a card.
+     */
+    fun initialLineIndex(lyrics: List<LyricLine>, activeIndex: Int?): Int {
+        if (activeIndex != null &&
+            activeIndex in lyrics.indices &&
+            lyrics[activeIndex].text.isNotBlank()
+        ) {
+            return activeIndex
+        }
+        return lyrics.indexOfFirst { it.text.isNotBlank() }
+    }
+
     fun title(track: Track): String = track.title.trim().ifBlank { "Unknown title" }
 
     fun artist(track: Track): String = track.artist.trim().ifBlank { "Unknown artist" }
