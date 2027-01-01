@@ -22,11 +22,11 @@ import java.util.concurrent.TimeUnit
  * code is copied. Client identity values (client names / versions / user
  * agents) reflect publicly documented InnerTube behavior:
  *   - Search:        WEB_REMIX (no auth, no PoToken required)
- *   - Stream resolve: ANDROID "no SDK" context (no Authorization header,
- *                     no PoToken) — returns a muxed itag-18 mp4 (audio+video)
- *                     direct URL that ExoPlayer plays natively. Adaptive
- *                     (audio-only) formats are integrity-gated without a
- *                     PoToken, so we deliberately use the muxed stream.
+ *   - Stream resolve: IOS client context (no Authorization header, no
+ *                     PoToken). Verified live 2027-01-01: the ANDROID client
+ *                     still answers `status: OK` but omits every format URL,
+ *                     while IOS 21.03.3 returns direct audio/video URLs that
+ *                     ExoPlayer plays natively.
  *
  * Stream URLs are time-limited by YouTube; they are resolved at play time and
  * never persisted.
@@ -37,12 +37,14 @@ object YouTubeMusicApi {
     private const val API = "https://music.youtube.com/youtubei/v1/"
 
     private const val WEB_REMIX_VERSION = "1.20260213.01.00"
-    private const val ANDROID_VERSION = "21.03.38"
+    // ANDROID stopped returning direct media URLs (formats present, no `url`)
+    // while still answering playability `OK`. IOS still returns direct URLs.
+    private const val IOS_VERSION = "21.03.3"
     private const val UA_WEB =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    private const val UA_ANDROID =
-        "com.google.android.youtube/$ANDROID_VERSION (Linux; U; Android 14) gzip"
+    private const val UA_IOS =
+        "com.google.ios.youtube/$IOS_VERSION (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
 
     /**
      * WEB_REMIX search filter selecting the **Songs** tab.
@@ -119,59 +121,76 @@ object YouTubeMusicApi {
      */
     suspend fun resolveStreamUrl(videoId: String): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val body = """
-                {"context":{"client":{"clientName":"ANDROID",
-                  "clientVersion":"$ANDROID_VERSION","hl":"en","gl":"IN",
-                  "osName":"Android","osVersion":"14"}},
-                 "videoId":${jStr(videoId)},"contentCheckOk":true,"racyCheckOk":true}
-            """.trimIndent()
-
+            val request = playerRequest(videoId)
             val root = post(
                 url = API + "player?prettyPrint=false",
-                body = body,
-                headers = mapOf(
-                    "User-Agent" to UA_ANDROID,
-                    "X-YouTube-Client-Name" to "3",
-                    "X-YouTube-Client-Version" to ANDROID_VERSION
-                )
+                body = request.body,
+                headers = request.headers
             ) ?: return@runCatching null
-
-            // `root` is already non-null here: the call above returns early.
-            val rootObj = JsonParser.parseString(root).asJsonObject
-
-            val status = rootObj.get("playabilityStatus")
-                ?.takeIf { it.isJsonObject }?.asJsonObject
-                ?.get("status")?.takeIf { !it.isJsonNull }?.asString
-            if (status != "OK") {
-                Log.e(TAG, "player status: $status for $videoId")
-                return@runCatching null
+            parseStreamUrl(root).also { url ->
+                if (url == null) Log.e(TAG, "no playable stream URL for $videoId")
             }
-
-            val streamingData = rootObj.get("streamingData")
-                ?.takeIf { it.isJsonObject }?.asJsonObject
-                ?: return@runCatching null
-
-            val candidates = mutableListOf<Pair<Int, String>>() // bitrate to url
-
-            streamingData.get("formats")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
-                val f = el.asJsonObject
-                val url = f.get("url")?.takeIf { !it.isJsonNull }?.asString
-                if (url != null) candidates += (f.get("bitrate")?.asInt ?: 0) to url
-            }
-            streamingData.get("adaptiveFormats")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
-                val f = el.asJsonObject
-                val url = f.get("url")?.takeIf { !it.isJsonNull }?.asString
-                val mime = f.get("mimeType")?.asString ?: ""
-                if (url != null && mime.startsWith("audio/")) {
-                    candidates += (f.get("bitrate")?.asInt ?: 0) to url
-                }
-            }
-
-            candidates.maxByOrNull { it.first }?.second
         }.getOrElse {
             Log.e(TAG, "resolveStreamUrl failed: ${it.message}")
             null
         }
+    }
+
+    internal data class PlayerRequest(val body: String, val headers: Map<String, String>)
+
+    /**
+     * Player request using the IOS client identity. `internal` so a unit test
+     * pins the client that currently returns direct stream URLs: YouTube can
+     * retire a client's URLs without changing its `OK` playability status.
+     */
+    internal fun playerRequest(videoId: String): PlayerRequest {
+        val body = """
+            {"context":{"client":{"clientName":"IOS",
+              "clientVersion":"$IOS_VERSION","hl":"en","gl":"IN",
+              "osName":"iPhone","osVersion":"18.3.2.22D82",
+              "deviceMake":"Apple","deviceModel":"iPhone16,2"}},
+             "videoId":${jStr(videoId)},"contentCheckOk":true,"racyCheckOk":true}
+        """.trimIndent()
+        return PlayerRequest(
+            body = body,
+            headers = mapOf(
+                "User-Agent" to UA_IOS,
+                "X-YouTube-Client-Name" to "5",
+                "X-YouTube-Client-Version" to IOS_VERSION
+            )
+        )
+    }
+
+    /** Returns the best direct URL, or null when YouTube omitted every URL. */
+    internal fun parseStreamUrl(root: String): String? {
+        val rootObj = JsonParser.parseString(root).asJsonObject
+        val status = rootObj.get("playabilityStatus")
+            ?.takeIf { it.isJsonObject }?.asJsonObject
+            ?.get("status")?.takeIf { !it.isJsonNull }?.asString
+        if (status != "OK") return null
+
+        val streamingData = rootObj.get("streamingData")
+            ?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: return null
+
+        val muxed = mutableListOf<Pair<Int, String>>() // bitrate to url
+        val audio = mutableListOf<Pair<Int, String>>()
+
+        streamingData.get("formats")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
+            val f = el.asJsonObject
+            val url = f.get("url")?.takeIf { !it.isJsonNull }?.asString
+            if (url != null) muxed += (f.get("bitrate")?.asInt ?: 0) to url
+        }
+        streamingData.get("adaptiveFormats")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { el ->
+            val f = el.asJsonObject
+            val url = f.get("url")?.takeIf { !it.isJsonNull }?.asString
+            val mime = f.get("mimeType")?.asString ?: ""
+            if (url != null && mime.startsWith("audio/")) {
+                audio += (f.get("bitrate")?.asInt ?: 0) to url
+            }
+        }
+
+        return (muxed.ifEmpty { audio }).maxByOrNull { it.first }?.second
     }
 
     // ── Search parsing ───────────────────────────────────────────────────
