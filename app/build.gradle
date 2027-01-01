@@ -169,6 +169,15 @@ android {
         // already on a background thread); and every `!!`, index, division and
         // `runBlocking` site the sweep re-read is guarded by the code above it.
         //
+        // 1.23.0 (build 32) - Home-screen widgets, launcher shortcuts,
+        // shareable lyric cards, and YouTube Music playback fix. Adds wide
+        // Now Playing and 2x2 cover widgets with previous/play-pause/next,
+        // launcher shortcuts for Search, Liked Songs, Downloads and Shuffle,
+        // long-press lyric card composer with share/save, and switches the
+        // native YouTube Music player request to a client that returns direct
+        // stream URLs (restores playback for Gumaan and other Talha Anjum
+        // songs). Includes everything from 1.22.2.
+        //
         // 1.22.2 (build 31) - Home header settings button and player "More"
         // label. The Home profile/account icon is now a settings gear (same
         // Settings hub action), and the Now Playing "Speaker" label is renamed
@@ -403,8 +412,8 @@ android {
         // ViewModel's `youTubeTrending`/`youTubeNewSongs` became
         // `youTubeTop`/`youTubeHipHop` — a field named `newSongs` holding hip-hop
         // is how the wrong branch gets taken later.
-        versionCode = 31
-        versionName = "1.22.2"
+        versionCode = 32
+        versionName = "1.23.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {            useSupportLibrary = true
