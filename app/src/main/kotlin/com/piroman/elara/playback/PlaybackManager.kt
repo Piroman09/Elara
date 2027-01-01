@@ -20,11 +20,14 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.piroman.elara.data.diagnostics.PlaybackDiagnostics
 import com.piroman.elara.data.diagnostics.StartupTiming
 import com.piroman.elara.data.history.PlayHistoryManager
+import com.piroman.elara.data.model.MusicSource
 import com.piroman.elara.data.model.SafeGson
 import com.piroman.elara.data.stats.ListeningStatsManager
 import com.piroman.elara.data.model.SpeedMode
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.data.model.listTypeOf
+import com.piroman.elara.data.network.RangedStreamUrls
+import com.piroman.elara.data.network.YouTubeMusicApi
 import com.piroman.elara.widget.NowPlayingWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
@@ -726,7 +730,7 @@ class PlaybackManager private constructor(context: Context) {
                     )
                     .build()
 
-                exoPlayer.setMediaItem(mediaItem)
+                attachMediaItem(track, mediaItem, url)
                 exoPlayer.prepare()
                 // Seek before play(): ExoPlayer keeps the position across prepare,
                 // so the track starts at the resume point rather than the intro.
@@ -1401,6 +1405,59 @@ class PlaybackManager private constructor(context: Context) {
      * Dispatched to IO by [PlaybackDiagnostics] — this is called from the player
      * error listener and from `playAt`, both on the main dispatcher.
      */
+    /**
+     * Attaches [mediaItem] to ExoPlayer. YouTube `rqh=1` URLs reject
+     * ExoPlayer's unbounded reads with HTTP 403, so those tracks get a
+     * per-track [RangedHttpDataSource.Factory] that fetches bounded chunks
+     * and can refresh the signed URL at the current byte offset.
+     */
+    private fun attachMediaItem(track: Track, mediaItem: MediaItem, url: String) {
+        if (!RangedStreamUrls.requiresBoundedRanges(url)) {
+            exoPlayer.setMediaItem(mediaItem)
+            return
+        }
+        val rangedHttpFactory = RangedHttpDataSource.Factory(
+            delegateFactory = httpDataSourceFactory,
+            refreshUrl = { failedUrl -> refreshRangedStreamUrl(track, failedUrl) },
+        )
+        val mediaSource = DefaultMediaSourceFactory(appContext)
+            .setDataSourceFactory(DefaultDataSource.Factory(appContext, rangedHttpFactory))
+            .createMediaSource(mediaItem)
+        exoPlayer.setMediaSource(mediaSource)
+    }
+
+    /**
+     * Resolves a fresh signed URL for the same itag after the current
+     * googlevideo URL stops serving bytes. Runs on ExoPlayer's loader thread;
+     * the network call is moved to IO and bounded by the player's own retry
+     * policy. Returns null if no equivalent-format URL is available.
+     */
+    private fun refreshRangedStreamUrl(track: Track, failedUrl: String): String? {
+        val itag = RangedStreamUrls.itagOf(failedUrl) ?: return null
+        val videoId = track.videoId
+            ?: track.id.takeIf { track.source == MusicSource.YOUTUBE_MUSIC }
+        val fresh = runCatching {
+            runBlocking(Dispatchers.IO) {
+                if (videoId != null) {
+                    YouTubeMusicApi.resolveStreamUrl(
+                        videoId,
+                        preferredItag = itag,
+                        forceNewVisitor = true
+                    )
+                } else {
+                    streamResolver?.invoke(track)
+                }
+            }
+        }.getOrNull()
+        val usable = fresh?.takeIf {
+            it != failedUrl &&
+                RangedStreamUrls.requiresBoundedRanges(it) &&
+                RangedStreamUrls.itagOf(it) == itag
+        }
+        appendDiagnostic("STREAM_REFRESH id=${track.id} itag=$itag ok=${usable != null}")
+        return usable
+    }
+
     private fun appendDiagnostic(line: String) {
         PlaybackDiagnostics.append(appContext, line)
     }

@@ -7,9 +7,12 @@ import android.util.Log
 import android.widget.Toast
 import com.piroman.elara.data.diagnostics.PlaybackDiagnostics
 import com.piroman.elara.data.diagnostics.StartupTiming
+import com.piroman.elara.data.model.MusicSource
 import com.piroman.elara.data.model.SafeGson
 import com.piroman.elara.data.model.Track
 import com.piroman.elara.data.model.sanitized
+import com.piroman.elara.data.network.RangedStreamUrls
+import com.piroman.elara.data.network.YouTubeMusicApi
 import com.piroman.elara.data.playlist.AtomicFileWrite
 import com.piroman.elara.data.model.listTypeOf
 import kotlinx.coroutines.CoroutineScope
@@ -265,14 +268,21 @@ class DownloadManager private constructor(private val context: Context) {
                 markDone(track, final)
                 Result.success(Unit)
             } else {
-                val downloadId = runCatching { enqueueSystem(track, url, ext) }
-                    .onFailure { Log.e(TAG, "enqueue failed: ${it.message}") }
-                    .getOrDefault(-1L)
+                // YouTube `rqh=1` URLs reject the system agent's unbounded
+                // request with 403, so those always use the in-app bounded
+                // range transfer below.
+                val downloadId = if (RangedStreamUrls.requiresBoundedRanges(url)) {
+                    -1L
+                } else {
+                    runCatching { enqueueSystem(track, url, ext) }
+                        .onFailure { Log.e(TAG, "enqueue failed: ${it.message}") }
+                        .getOrDefault(-1L)
+                }
 
                 if (downloadId > 0) {
                     watchSystem(track, downloadId, final)
                 } else {
-                    transferDirect(track, url, final)
+                    transferDirect(track, url, final, resolveUrl)
                 }
                 Result.success(Unit)
             }
@@ -518,7 +528,16 @@ class DownloadManager private constructor(private val context: Context) {
 
     // ── Fallback: direct in-app transfer ─────────────────────────────────
 
-    private suspend fun transferDirect(track: Track, url: String, final: File) {
+    private suspend fun transferDirect(
+        track: Track,
+        url: String,
+        final: File,
+        resolveUrl: suspend (Track) -> String?,
+    ) {
+        if (RangedStreamUrls.requiresBoundedRanges(url)) {
+            transferRangedDirect(track, url, final, resolveUrl)
+            return
+        }
         val tmp = File(dir(), "${track.id}.tmp")
         val request = Request.Builder().url(url).build()
         client.newCall(request).execute().use { resp ->
@@ -546,6 +565,183 @@ class DownloadManager private constructor(private val context: Context) {
                 }
             }
         }
+        finishTransfer(track, tmp, final)
+    }
+
+    /**
+     * In-app transfer for YouTube `rqh=1` URLs. Fetches bounded ranges,
+     * halves the range on 403, and refreshes the signed URL (same itag) when
+     * one URL hits its per-URL byte cap, resuming at the same byte offset.
+     */
+    private suspend fun transferRangedDirect(
+        track: Track,
+        url: String,
+        final: File,
+        resolveUrl: suspend (Track) -> String?,
+    ) {
+        val tmp = File(dir(), "${track.id}.tmp")
+        val itag = RangedStreamUrls.itagOf(url)
+        val videoId = track.videoId
+            ?: track.id.takeIf { track.source == MusicSource.YOUTUBE_MUSIC }
+        var currentUrl = url
+        var position = 0L
+        var total = -1L
+        var chunkBytes = RangedStreamUrls.DEFAULT_CHUNK_BYTES
+        var urlServedBytes = false
+        var refreshesWithoutProgress = 0
+        var lastPct = -5
+
+        suspend fun refreshCurrentUrl(): Boolean {
+            if (itag == null) return false
+            if (refreshesWithoutProgress >= RangedStreamUrls.MAX_REFRESHES_WITHOUT_PROGRESS) {
+                return false
+            }
+            val fresh = if (videoId != null) {
+                YouTubeMusicApi.resolveStreamUrl(
+                    videoId,
+                    preferredItag = itag,
+                    forceNewVisitor = true
+                )
+            } else {
+                resolveUrl(track)
+            } ?: return false
+            if (fresh == currentUrl ||
+                !RangedStreamUrls.requiresBoundedRanges(fresh) ||
+                RangedStreamUrls.itagOf(fresh) != itag
+            ) {
+                return false
+            }
+            currentUrl = fresh
+            urlServedBytes = false
+            refreshesWithoutProgress++
+            diag("RANGE_REFRESH id=${track.id} itag=$itag pos=$position")
+            return true
+        }
+
+        tmp.outputStream().use { out ->
+            while (total < 0 || position < total) {
+                val remaining = if (total >= 0) total - position else Long.MAX_VALUE
+                val requestLength = minOf(chunkBytes.toLong(), remaining).coerceAtLeast(1L)
+                val request = Request.Builder()
+                    .url(currentUrl)
+                    .header("Range", "bytes=$position-${position + requestLength - 1}")
+                    .build()
+
+                var forbidden = false
+                var finished = false
+                val response = client.newCall(request).execute()
+                try {
+                    when {
+                        response.code == 403 -> forbidden = true
+                        response.code == 416 -> {
+                            if (position > 0) {
+                                finished = true
+                            } else {
+                                throw IOException("HTTP 416 at byte $position")
+                            }
+                        }
+                        !response.isSuccessful -> throw IOException("HTTP ${response.code}")
+                        else -> {
+                            val body = response.body ?: throw IOException("Empty response body")
+                            val input = body.byteStream()
+                            val contentRange = RangedStreamUrls.parseContentRange(
+                                response.header("Content-Range")
+                            )
+                            var expected = requestLength
+                            if (contentRange != null) {
+                                if (contentRange.start != position) {
+                                    throw IOException(
+                                        "Unexpected Content-Range start ${contentRange.start}, expected $position"
+                                    )
+                                }
+                                contentRange.total?.let { rangeTotal ->
+                                    if (total >= 0 && total != rangeTotal) {
+                                        throw IOException(
+                                            "Stream length changed during download ($total -> $rangeTotal)"
+                                        )
+                                    }
+                                    total = rangeTotal
+                                }
+                                expected = minOf(contentRange.length, requestLength)
+                            } else if (response.code == 200) {
+                                val contentLength = body.contentLength()
+                                if (contentLength > 0) {
+                                    if (total >= 0 && total != contentLength) {
+                                        throw IOException(
+                                            "Stream length changed during download ($total -> $contentLength)"
+                                        )
+                                    }
+                                    total = contentLength
+                                }
+                                if (position > 0) skipFully(input, position)
+                                expected = minOf(
+                                    requestLength,
+                                    if (contentLength > 0) contentLength - position else requestLength
+                                ).coerceAtLeast(0L)
+                            }
+
+                            val buf = ByteArray(64 * 1024)
+                            var received = 0L
+                            while (received < expected) {
+                                val want = minOf(buf.size.toLong(), expected - received).toInt()
+                                val read = input.read(buf, 0, want)
+                                if (read == -1) break
+                                if (read == 0) continue
+                                out.write(buf, 0, read)
+                                received += read
+                                position += read
+                                urlServedBytes = true
+                                refreshesWithoutProgress = 0
+                                if (total > 0) {
+                                    val pct = ((position * 100) / total).toInt()
+                                    if (pct >= lastPct + 5) {
+                                        lastPct = pct
+                                        setState(
+                                            track.id,
+                                            State.Downloading(position.toFloat() / total, track)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (received == 0L) {
+                                throw IOException("Empty range response at byte $position")
+                            }
+                            if (contentRange != null && received < expected) {
+                                throw IOException("Unexpected end of stream at byte $position")
+                            }
+                            if (contentRange != null && contentRange.length < requestLength) {
+                                finished = true
+                            }
+                            if (contentRange == null && received < requestLength) {
+                                finished = true
+                            }
+                            if (total >= 0 && position >= total) finished = true
+                        }
+                    }
+                } finally {
+                    response.close()
+                }
+
+                if (forbidden) {
+                    if (!urlServedBytes && chunkBytes > RangedStreamUrls.MIN_CHUNK_BYTES) {
+                        chunkBytes = maxOf(
+                            RangedStreamUrls.MIN_CHUNK_BYTES,
+                            chunkBytes / 2
+                        )
+                        continue
+                    }
+                    if (refreshCurrentUrl()) continue
+                    throw IOException("HTTP 403 at byte $position")
+                }
+                if (finished) break
+            }
+        }
+
+        finishTransfer(track, tmp, final)
+    }
+
+    private suspend fun finishTransfer(track: Track, tmp: File, final: File) {
         if (final.exists()) final.delete()
         if (!tmp.renameTo(final)) {
             tmp.copyTo(final, overwrite = true)
@@ -553,6 +749,17 @@ class DownloadManager private constructor(private val context: Context) {
         }
         markDone(track, final)
         copyToPublicMusic(track, final)
+    }
+
+    private fun skipFully(input: java.io.InputStream, bytes: Long) {
+        var remaining = bytes
+        val buf = ByteArray(64 * 1024)
+        while (remaining > 0) {
+            val want = minOf(buf.size.toLong(), remaining).toInt()
+            val read = input.read(buf, 0, want)
+            if (read == -1) throw IOException("Unexpected end of stream while skipping")
+            remaining -= read
+        }
     }
 
     // ── Shared helpers ───────────────────────────────────────────────────

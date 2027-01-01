@@ -10,24 +10,35 @@ import org.junit.Test
  * direct URLs for a client, the response still says `playabilityStatus: OK`
  * and still lists formats, but every format has no `url`. The resolver then
  * silently returns null and playback falls back to another source. These tests
- * pin the working IOS client identity and URL extraction.
+ * pin the working VISIONOS client identity, visitor id, and URL extraction.
  */
 class YouTubeMusicPlayerRequestTest {
 
     private fun bodyOf(json: String) = JsonParser.parseString(json).asJsonObject
 
     @Test
-    fun `player request uses the ios client identity`() {
-        val request = YouTubeMusicApi.playerRequest("Fh7Ood84Ilg")
+    fun `player request uses the visionos client identity and visitor`() {
+        val request = YouTubeMusicApi.playerRequest("Fh7Ood84Ilg", "visitor-123")
         val body = bodyOf(request.body)
         val client = body.getAsJsonObject("context").getAsJsonObject("client")
 
-        assertEquals("IOS", client.get("clientName").asString)
-        assertEquals("21.03.3", client.get("clientVersion").asString)
+        assertEquals("VISIONOS", client.get("clientName").asString)
+        assertEquals("1.02", client.get("clientVersion").asString)
+        assertEquals("visionOS", client.get("osName").asString)
+        assertEquals("Apple", client.get("deviceMake").asString)
+        assertEquals("RealityDevice17,1", client.get("deviceModel").asString)
         assertEquals("Fh7Ood84Ilg", body.get("videoId").asString)
-        assertEquals("5", request.headers["X-YouTube-Client-Name"])
-        assertEquals("21.03.3", request.headers["X-YouTube-Client-Version"])
-        assertTrue(request.headers.getValue("User-Agent").startsWith("com.google.ios.youtube/21.03.3"))
+        assertEquals(
+            "HTML5_PREF_WANTS",
+            body.getAsJsonObject("playbackContext")
+                .getAsJsonObject("contentPlaybackContext")
+                .get("html5Preference").asString
+        )
+        assertEquals("101", request.headers["X-YouTube-Client-Name"])
+        assertEquals("1.02", request.headers["X-YouTube-Client-Version"])
+        assertEquals("https://www.youtube.com", request.headers["Origin"])
+        assertEquals("visitor-123", request.headers["X-Goog-Visitor-Id"])
+        assertTrue(request.headers.getValue("User-Agent").contains("Macintosh"))
     }
 
     @Test
@@ -46,5 +57,64 @@ class YouTubeMusicPlayerRequestTest {
         """.trimIndent()
 
         assertEquals("https://example.test/audio-160", YouTubeMusicApi.parseStreamUrl(response))
+    }
+
+    @Test
+    fun `stream parser keeps content length for uncapped validation`() {
+        val response = """
+            {
+              "playabilityStatus": { "status": "OK" },
+              "streamingData": {
+                "adaptiveFormats": [
+                  { "itag": 251, "mimeType": "audio/webm", "bitrate": 160000,
+                    "contentLength": "5073310", "url": "https://example.test/audio-160" }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val candidate = YouTubeMusicApi.parseStreamCandidate(response)
+        assertEquals("https://example.test/audio-160", candidate?.url)
+        assertEquals(251, candidate?.itag)
+        assertEquals(5_073_310L, candidate?.contentLength)
+    }
+
+    @Test
+    fun `stream parser refresh keeps the requested itag`() {
+        val response = """
+            {
+              "playabilityStatus": { "status": "OK" },
+              "streamingData": {
+                "adaptiveFormats": [
+                  { "itag": 140, "mimeType": "audio/mp4", "bitrate": 128000, "url": "https://example.test/audio-128" },
+                  { "itag": 251, "mimeType": "audio/webm", "bitrate": 160000, "url": "https://example.test/audio-160" }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(
+            "https://example.test/audio-128",
+            YouTubeMusicApi.parseStreamUrl(response, preferredItag = 140)
+        )
+    }
+
+    @Test
+    fun `stream parser refresh does not swap to a different format`() {
+        val response = """
+            {
+              "playabilityStatus": { "status": "OK" },
+              "streamingData": {
+                "adaptiveFormats": [
+                  { "itag": 251, "mimeType": "audio/webm", "bitrate": 160000, "url": "https://example.test/audio-160" }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        assertEquals(
+            null,
+            YouTubeMusicApi.parseStreamUrl(response, preferredItag = 140)
+        )
     }
 }
